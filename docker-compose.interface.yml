@@ -1,7 +1,7 @@
 services:
   minilab-helper-v2:
     build:
-      context: ./minilab-helper-v2
+      context: ./services/minilab-helper-v2
       dockerfile: Dockerfile
     container_name: minilab-helper-v2
     environment:

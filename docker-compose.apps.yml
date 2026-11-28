@@ -1,7 +1,7 @@
 services:
   rollerderbyscoreboard:
     build:
-      context: ./rollerderby-scoreboard
+      context: ./services/rollerderby-scoreboard
       dockerfile: Dockerfile
     container_name: rollerderbyscoreboard
     profiles: [apps]

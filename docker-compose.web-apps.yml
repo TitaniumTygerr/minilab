@@ -55,7 +55,7 @@ services:
     volumes:
       - /mnt/ssd/pingvin/data:/opt/app/backend/data
       - /mnt/ssd/pingvin/images:/opt/app/frontend/public/img
-      - ./pingvin/entrypoint.sh:/minilab/entrypoint.sh:ro
+      - ./services/pingvin/entrypoint.sh:/minilab/entrypoint.sh:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]
