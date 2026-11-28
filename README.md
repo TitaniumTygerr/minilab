@@ -12,6 +12,14 @@ A raw, private-by-default homelab base for a Raspberry Pi 4 B. Everything runs i
 
 The project is maintained. Questions are welcome in [GitHub issues](https://github.com/TitaniumTygerr/minilab/issues).
 
+## Why
+
+MiniLab started in 2023 as a Minecraft server on a Raspberry Pi, for friends. Then the Pi spent three years in a drawer, until a broken leg gave me a lot of free time and a reason to dust it off.
+
+This time I wanted to do it properly. It started with a Valheim server and one question: how do I keep it off the open internet without locking my friends out? A VPN came first, then a Discord bot to tell me when something broke, and the rest grew from there.
+
+I self-host because I like understanding how the pieces fit together, and knowing where my data lives.
+
 ## Network architecture
 
 ```mermaid
@@ -71,7 +79,7 @@ Publicly, those names point at the home IP, where nothing answers but WireGuard.
 
 ### Admins and guests
 
-WireGuard peers come in two kinds. [wireguard/firewall.sh](wireguard/firewall.sh) applies the rules when the tunnel comes up, and the admin peers are listed in `.env` (`WG_ADMIN_PEERS`).
+WireGuard peers come in two kinds. [services/wireguard/firewall.sh](services/wireguard/firewall.sh) applies the rules when the tunnel comes up, and the admin peers are listed in `.env` (`WG_ADMIN_PEERS`).
 
 | Access | Guests | Admins |
 |---|:-:|:-:|
@@ -87,7 +95,7 @@ Guests still need an account in each app: sign-ups are disabled in Nextcloud, Va
 
 ### The one exception: Pingvin Share
 
-Pingvin Share is a file-sharing app, and its point is to send files to people who don't have the VPN. So it's published through a Cloudflare quick tunnel: `cloudflared` opens an outbound connection to Cloudflare, which serves Pingvin on a random `trycloudflare.com` URL. No port is opened, and the URL changes every time the tunnel restarts. [pingvin/entrypoint.sh](pingvin/entrypoint.sh) picks up the new URL at startup so share links stay correct.
+Pingvin Share is a file-sharing app, and its point is to send files to people who don't have the VPN. So it's published through a Cloudflare quick tunnel: `cloudflared` opens an outbound connection to Cloudflare, which serves Pingvin on a random `trycloudflare.com` URL. No port is opened, and the URL changes every time the tunnel restarts. [services/pingvin/entrypoint.sh](services/pingvin/entrypoint.sh) picks up the new URL at startup so share links stay correct.
 
 ## Services
 
@@ -107,7 +115,7 @@ Each compose file holds one category of services. Some categories are always on,
 
 ## minilab-helper, the Discord bot
 
-The bot lives in [minilab-helper-v2/](minilab-helper-v2/). It's written in [Gleam](https://gleam.run) and runs on the Erlang VM. It only answers its owner (`DISCORD_OWNER_ID`), and its messages are in French.
+The bot lives in [services/minilab-helper-v2/](services/minilab-helper-v2/). It's written in [Gleam](https://gleam.run) and runs on the Erlang VM. It only answers its owner (`DISCORD_OWNER_ID`), and its messages are in French.
 
 | Command | What it does |
 |---|---|
@@ -119,21 +127,29 @@ The bot lives in [minilab-helper-v2/](minilab-helper-v2/). It's written in [Glea
 | `/miniprint` | State of the 3D-printer server: Klipper, Mainsail, webcam, CPU and storage |
 | `/shutdown` | Stop every service and power off the Pi (unreliable for now, see [Known limitations](#known-limitations)) |
 
+![/overview in Discord: Pi temperature, CPU, RAM and disk usage, then services grouped by category with their health and resource usage](docs/images/bot-overview.png)
+
 It also sends DMs on its own:
 
 - when a service stops, changes health, or keeps restarting;
 - when a VPN peer connects or disconnects;
 - with a summary after each nightly backup.
 
+![Bot DMs: a service started from Discord, Valheim exiting, the scoreboard back to running and healthy](docs/images/bot-alerts.png)
+
+![Nightly maintenance report: last reboot, backup time, and a check mark for each service that got a new archive; unchanged ones were skipped](docs/images/bot-backup-report.png)
+
 It talks to Docker only through `docker-socket-proxy`, on an internal network nothing else joins. Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
+
+The bot has unit tests (`gleam test` in `services/minilab-helper-v2/`). The Docker build runs them, so a failing test means no new image.
 
 ## Automation
 
 - **Ordered startup.** [scripts/setup-boot.sh](scripts/setup-boot.sh) installs a `minilab.service` systemd unit. On boot it runs `docker compose up -d`, which respects `depends_on` and healthchecks. Without it, Docker would restart containers in random order, and a service inside WireGuard's namespace could start before WireGuard and stay broken.
 - **Updates on every boot.** Once the stack is up, [scripts/boot-update.sh](scripts/boot-update.sh) pulls every image, rebuilds the local ones, recreates the containers, and leaves on-demand services stopped but up to date.
 - **`:latest` on purpose.** Images track `:latest`, or the closest tag that moves with new releases. I'd rather roll back now and then after a bad release, or be pushed to adapt the project, than put off migrations forever.
-- **Nightly backups at 4:00.** The [backup](backup/backup.sh) container archives each service's data and dumps MariaDB. It skips archives identical to the previous one and keeps the last 5 per service (1 for Nextcloud data). Backups go to `/mnt/ssd/backups`.
-- **Monthly reboot.** On the 1st at 4:00, the [reboot](reboot/reboot.sh) container waits for that night's backup, then reboots the Pi through the host's D-Bus. The boot then applies updates.
+- **Nightly backups at 4:00.** The [backup](services/backup/backup.sh) container archives each service's data and dumps MariaDB. It skips archives identical to the previous one and keeps the last 5 per service (1 for Nextcloud data). Backups go to `/mnt/ssd/backups`.
+- **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, then reboots the Pi through the host's D-Bus. The boot then applies updates.
 
 ## Getting started
 
@@ -161,6 +177,7 @@ Then, outside the repo:
 - Forward `51820/udp` on the router to the Pi.
 - Make WireGuard's `PostUp` and `PostDown` call `sh /minilab/firewall.sh up %i` and `sh /minilab/firewall.sh down %i`, in `/mnt/ssd/wireguard/config/templates/server.conf`, then restart `wireguard`.
 - Create `/mnt/ssd/swag/config/nginx/admin-peers.conf` with one `allow <admin peer IP>;` line per admin peer.
+- Enable SWAG's bundled proxy confs for the apps that don't have one in [services/swag/](services/swag/): in `/mnt/ssd/swag/config/nginx/proxy-confs/`, copy `<app>.subdomain.conf.sample` to `<app>.subdomain.conf` for `nextcloud`, `jellyfin`, `gitea` and `pingvin-share`, then restart `swag`.
 - Add Pi-hole local DNS records for your app domains.
 - Hand out peer configs: WireGuard generates them in `/mnt/ssd/wireguard/config/peer_<name>/`, QR code included.
 
@@ -173,8 +190,9 @@ Values that are specific to my setup and worth checking:
 - `/dev/sda` in `setup-ssd.sh`, the 40 GB media cap in `setup-media.sh`, uid/gid `1000`.
 - `MINILAB_USER` in `setup-rpi.sh` (default `minilab`): any user works, the script adds it to the `docker` group.
 - arm64-specific images for Valheim and Project Zomboid, and Cobblemon's memory limits.
-- The bot's service list is hardcoded in [docker_services.gleam](minilab-helper-v2/src/minilab_helper/dictionaries/docker_services.gleam). A new service needs an entry there to show up.
-- The MiniPrint host (`mini.print`) is hardcoded in [miniprint.gleam](minilab-helper-v2/src/minilab_helper/miniprint.gleam).
+- The bot's service list is hardcoded in [docker_services.gleam](services/minilab-helper-v2/src/minilab_helper/dictionaries/docker_services.gleam). A new service needs an entry there to show up.
+- A new web app needs a SWAG proxy conf. If SWAG ships one that works as-is, enable it on the SSD. If it needs changes or doesn't exist, write it in [services/swag/](services/swag/) and mount it in the compose file. Either way, add its name to Pi-hole.
+- The MiniPrint host (`mini.print`) is hardcoded in [miniprint.gleam](services/minilab-helper-v2/src/minilab_helper/miniprint.gleam).
 
 The rule I follow: logic lives in the repo, personal values live in `.env` or on the SSD.
 
