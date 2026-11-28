@@ -1,50 +1,46 @@
 #!/bin/bash
-# =============================================================================
-#  setup-ssd.sh — Monte le SSD NVMe USB et prépare les répertoires
-#  À exécuter une seule fois en root sur le Raspberry Pi
-# =============================================================================
+# Formats and mounts the USB NVMe SSD, then creates the data directories.
+# Run once as root on the Pi.
 set -e
 
-DEVICE="/dev/sda"        # Vérifie avec `lsblk` que c'est bien ton SSD
+DEVICE="/dev/sda"        # check with `lsblk` that this is your SSD
 PARTITION="${DEVICE}1"
 MOUNT_POINT="/mnt/ssd"
-FSTAB_ENTRY_COMMENT="# minilab SSD NVMe"
+FSTAB_ENTRY_COMMENT="# minilab NVMe SSD"
 
-echo "=== 1. Détection du disque ==="
-lsblk "$DEVICE" || { echo "ERREUR : $DEVICE non trouvé. Vérifie avec lsblk."; exit 1; }
+echo "=== 1. Detecting the disk ==="
+lsblk "$DEVICE" || { echo "ERROR: $DEVICE not found. Check with lsblk."; exit 1; }
 
 echo ""
-echo "=== 2. Partitionnement (GPT, une seule partition ext4) ==="
-echo "⚠️  ATTENTION : ceci EFFACE toutes les données sur $DEVICE"
-read -rp "Continuer ? (oui/non) : " confirm
-[[ "$confirm" == "oui" ]] || { echo "Annulé."; exit 0; }
+echo "=== 2. Partitioning (GPT, single ext4 partition) ==="
+echo "⚠️  WARNING: this ERASES all data on $DEVICE"
+read -rp "Continue? (yes/no): " confirm
+[[ "$confirm" == "yes" ]] || { echo "Cancelled."; exit 0; }
 
 parted "$DEVICE" --script mklabel gpt
 parted "$DEVICE" --script mkpart primary ext4 0% 100%
 mkfs.ext4 -L minilab-ssd "$PARTITION"
 
 echo ""
-echo "=== 3. Montage permanent ==="
+echo "=== 3. Permanent mount ==="
 mkdir -p "$MOUNT_POINT"
 
-# Récupère l'UUID du disque
 UUID=$(blkid -s UUID -o value "$PARTITION")
-echo "UUID détecté : $UUID"
+echo "Detected UUID: $UUID"
 
-# Ajoute au fstab si pas déjà présent
 if ! grep -q "$UUID" /etc/fstab; then
   echo "" >> /etc/fstab
   echo "$FSTAB_ENTRY_COMMENT" >> /etc/fstab
   echo "UUID=$UUID  $MOUNT_POINT  ext4  defaults,noatime  0  2" >> /etc/fstab
-  echo "Entrée fstab ajoutée."
+  echo "fstab entry added."
 else
-  echo "Déjà dans fstab, on passe."
+  echo "Already in fstab, skipping."
 fi
 
 mount -a
 
 echo ""
-echo "=== 4. Création de l'arborescence ==="
+echo "=== 4. Creating the directory tree ==="
 mkdir -p \
   "$MOUNT_POINT/valheim" \
   "$MOUNT_POINT/valheim/backups" \
@@ -70,9 +66,9 @@ mkdir -p \
   "$MOUNT_POINT/reboot" \
   "$MOUNT_POINT/backups"
 
-# Droits pour Docker (uid 1000 = utilisateur standard)
+# Containers run as uid 1000
 chown -R 1000:1000 "$MOUNT_POINT"
 
 echo ""
-echo "=== ✅ SSD prêt ! Arborescence : ==="
+echo "=== ✅ SSD ready! Directory tree: ==="
 tree "$MOUNT_POINT" 2>/dev/null || ls -la "$MOUNT_POINT"

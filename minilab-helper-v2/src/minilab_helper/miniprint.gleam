@@ -53,7 +53,7 @@ pub type MiniPrintOverview {
   )
 }
 
-// ── Requêtes bas niveau ──────────────────────────────────────────────────
+// ── Low-level requests ───────────────────────────────────────────────────
 
 fn fetch_json(url: String) -> Result(String, Nil) {
   use req <- result.try(request.to(url) |> result.replace_error(Nil))
@@ -109,7 +109,7 @@ fn decode_body(
   }
 }
 
-// ── Décodeurs Moonraker ──────────────────────────────────────────────────
+// ── Moonraker decoders ───────────────────────────────────────────────────
 
 fn server_info_decoder() -> decode.Decoder(String) {
   use state <- decode.subfield(["result", "klippy_state"], decode.string)
@@ -153,9 +153,8 @@ fn proc_stats_decoder() -> decode.Decoder(ProcStats) {
     ["result", "system_cpu_usage", "cpu"],
     decode.float,
   )
-  // Moonraker renvoie system_uptime en secondes avec une fraction (ex:
-  // 2718.03...), pas un entier — decode.int échouerait sur cette valeur et
-  // ferait échouer tout le décodeur (throttled_state, cpu_temp, etc. avec).
+  // Moonraker returns system_uptime as a float (e.g. 2718.03): decode.int
+  // would fail the whole decoder.
   use uptime_sec <- decode.subfield(["result", "system_uptime"], decode.float)
 
   decode.success(ProcStats(

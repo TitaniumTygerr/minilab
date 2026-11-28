@@ -98,7 +98,7 @@ pub fn dm(
   }
 }
 
-// ── Diff pur (port fidèle de check-status.ts) ───────────────────────────
+// ── Pure diff ────────────────────────────────────────────────────────────
 
 pub fn check_status(
   status: ContainerStatus,
@@ -274,7 +274,7 @@ fn diff_restart_count(
   }
 }
 
-// ── Cycle de polling (impur, port de poll-statuses.ts) ──────────────────
+// ── Polling loop (impure) ────────────────────────────────────────────────
 
 fn poll_statuses(
   client: docker.Client,

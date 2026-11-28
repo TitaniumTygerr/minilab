@@ -39,8 +39,8 @@ pub fn exited_to_running_sends_recovery_message_test() {
 }
 
 pub fn a_service_without_healthcheck_never_alerts_on_health_test() {
-  // Un service dont le healthcheck a disparu (ex: recréé sans health) ne
-  // doit jamais déclencher d'alerte santé, même si l'état mémorisé diffère.
+  // A service whose healthcheck disappeared (e.g. recreated without one) must
+  // never trigger a health alert, even if the stored state differs.
   let prev = ServiceState("running", Healthy, 0, False)
   let status = ContainerStatus(Valheim, "running", 0, NoHealthcheck)
   let #(state, alerts) = check_status(status, Ok(prev))
@@ -72,8 +72,8 @@ pub fn recovering_to_healthy_while_running_alerts_test() {
 }
 
 pub fn health_change_while_not_running_never_alerts_test() {
-  // Un conteneur arrêté volontairement garde souvent son dernier
-  // healthcheck à "unhealthy" — ça n'a rien d'anormal, pas d'alerte.
+  // A deliberately stopped container often keeps its last "unhealthy"
+  // healthcheck: nothing abnormal, no alert.
   let prev = ServiceState("exited", Healthy, 0, False)
   let status = ContainerStatus(Valheim, "exited", 0, Unhealthy)
   let #(state, alerts) = check_status(status, Ok(prev))
@@ -115,22 +115,22 @@ pub fn crash_loop_does_not_repeat_until_state_changes_test() {
 }
 
 pub fn a_state_change_resets_the_crash_loop_dedup_flag_test() {
-  // Le compteur de redémarrages n'augmente pas ici : on isole l'effet du
-  // changement d'état sur le flag de dédup, sans redéclencher l'alerte.
+  // Restart count unchanged: isolates the state change's effect on the dedup
+  // flag without re-triggering the alert.
   let prev = ServiceState("running", NoHealthcheck, 3, True)
   let status = ContainerStatus(Valheim, "exited", 3, NoHealthcheck)
   let #(state, _alerts) = check_status(status, Ok(prev))
 
   assert state.alerted_restart == False
 
-  // ...donc un nouveau franchissement du seuil peut alerter à nouveau.
+  // ...so crossing the threshold again can alert again.
   let status2 = ContainerStatus(Valheim, "exited", 5, NoHealthcheck)
   let #(_state2, alerts2) = check_status(status2, Ok(state))
   assert alerts2 != []
 }
 
 pub fn crash_loop_is_not_gated_on_state_being_running_test() {
-  // Le v1 ne conditionne pas la détection de crash-loop à state == "running".
+  // Like v1, crash-loop detection doesn't require state == "running".
   let prev = ServiceState("exited", NoHealthcheck, 2, False)
   let status = ContainerStatus(Cloudflared, "exited", 3, NoHealthcheck)
   let #(_state, alerts) = check_status(status, Ok(prev))

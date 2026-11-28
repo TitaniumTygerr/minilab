@@ -1,9 +1,7 @@
 #!/bin/bash
-# =============================================================================
-#  setup-media.sh — Volume des médias (« Médias » dans Nextcloud, bibliothèque
-#  Jellyfin) plafonné à MEDIA_SIZE : une image ext4 sur le SSD, montée en loop.
-#  À exécuter en root sur le Raspberry Pi, une fois le SSD monté (idempotent).
-# =============================================================================
+# Media volume (Nextcloud's "Médias", Jellyfin's library) capped at MEDIA_SIZE:
+# an ext4 image on the SSD, loop-mounted.
+# Run as root on the Pi once the SSD is mounted (idempotent).
 set -euo pipefail
 
 MEDIA_SIZE="40G"
@@ -16,18 +14,18 @@ if [ ! -f "$IMAGE" ]; then
   truncate -s "$MEDIA_SIZE" "$IMAGE"
   mkfs.ext4 -q -F -m 0 -L minilab-media "$IMAGE"
   created=true
-  echo "Image $IMAGE créée ($MEDIA_SIZE)."
+  echo "Image $IMAGE created ($MEDIA_SIZE)."
 fi
 
 mkdir -p "$MOUNT_POINT"
 if ! mountpoint -q "$MOUNT_POINT"; then
-  [ -z "$(ls -A "$MOUNT_POINT")" ] || { echo "ERREUR : $MOUNT_POINT n'est pas vide."; exit 1; }
+  [ -z "$(ls -A "$MOUNT_POINT")" ] || { echo "ERROR: $MOUNT_POINT is not empty."; exit 1; }
   chattr +i "$MOUNT_POINT"
 fi
 
 if ! grep -qF "$IMAGE" /etc/fstab; then
-  printf '\n# minilab médias (%s)\n%s\n' "$MEDIA_SIZE" "$FSTAB_LINE" >>/etc/fstab
-  echo "Entrée fstab ajoutée."
+  printf '\n# minilab media (%s)\n%s\n' "$MEDIA_SIZE" "$FSTAB_LINE" >>/etc/fstab
+  echo "fstab entry added."
 fi
 
 systemctl daemon-reload

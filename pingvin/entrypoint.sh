@@ -1,9 +1,6 @@
 #!/bin/sh
-# =============================================================================
-#  entrypoint.sh — Démarrage de Pingvin : attend l'URL du tunnel cloudflared,
-#  l'écrit comme App URL dans $CONFIG_FILE, puis lance le démarrage d'origine.
-#  Sans URL au bout de TIMEOUT secondes, Pingvin démarre quand même.
-# =============================================================================
+# Waits for the cloudflared tunnel URL, writes it as Pingvin's App URL in
+# $CONFIG_FILE, then runs the original entrypoint. Starts anyway after TIMEOUT s.
 
 TUNNEL_URL="http://cloudflared:20241/quicktunnel"
 TIMEOUT=120
@@ -21,7 +18,7 @@ if [ -n "$hostname" ]; then
   printf 'general:\n  appUrl: https://%s\n' "$hostname" >"$CONFIG_FILE"
   echo "[minilab] App URL → https://$hostname"
 else
-  echo "[minilab] pas d'URL de tunnel après ${TIMEOUT}s"
+  echo "[minilab] no tunnel URL after ${TIMEOUT}s"
 fi
 
 cd /opt/app && exec sh ./scripts/docker/entrypoint.sh

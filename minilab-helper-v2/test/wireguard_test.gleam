@@ -35,7 +35,7 @@ pub fn disconnection_alerts_but_does_not_update_seen_handshake_test() {
 
   assert alerts == ["🔴 *Déconnexion VPN :* **alice** [12/01/1970 14:40:00]"]
   assert !set.contains(new_state.connected_peers, pubkey)
-  // Fidèle au v1 : seen_handshakes n'est pas mis à jour dans cette branche.
+  // Like v1: seen_handshakes isn't updated in this branch.
   assert dict.get(new_state.seen_handshakes, pubkey) == Ok(old_ts)
 }
 

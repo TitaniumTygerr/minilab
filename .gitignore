@@ -16,6 +16,6 @@ erl_crash.dump
 *.zip
 .claude/
 
-# Backups locaux
+# Local backups
 *.sql.gz
 *.tar.gz

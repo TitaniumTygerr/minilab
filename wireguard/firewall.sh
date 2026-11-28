@@ -1,9 +1,7 @@
 #!/bin/sh
-# =============================================================================
-#  firewall.sh — Règles iptables du tunnel, appelé par PostUp/PostDown de
-#  wireguard : `sh /minilab/firewall.sh up|down %i`.
-#  Admins : accès complet. Invités : SWAG, jeux, DNS Pi-hole et internet.
-# =============================================================================
+# Tunnel iptables rules, called by wireguard's PostUp/PostDown:
+# `sh /minilab/firewall.sh up|down %i`.
+# Admins: full access. Guests: SWAG, games, Pi-hole DNS and internet.
 set -eu
 
 WG="${2:-wg0}"

@@ -90,8 +90,7 @@ fn read_report() -> Result(BackupReport, Nil) {
   parse_report(raw)
 }
 
-/// Port pur de la logique de parsing — séparé de `read_report` pour rester
-/// testable sans dépendre de `/host/ssd`.
+/// Pure parser, split from `read_report` so it's testable without `/host/ssd`.
 pub fn parse_report(raw: String) -> Result(BackupReport, Nil) {
   case string.split(string.trim(raw), "\n") {
     [] -> Error(Nil)
@@ -121,10 +120,8 @@ fn status_from_string(status: String) -> Result(BackupStatus, Nil) {
   }
 }
 
-/// Si un nouveau rapport est apparu depuis la dernière vérification (horodatage
-/// différent de celui vu au tour précédent), envoie un DM récapitulatif et met
-/// à jour l'horodatage vu — sinon ne fait rien. Pendant un reboot mensuel, le
-/// rapport est retenu pour partir une fois le Pi redémarré et à jour.
+/// DMs a summary when a new report shows up (timestamp differs from the last
+/// one seen). Held back during a monthly reboot until the Pi is back and updated.
 fn check_for_new_report(
   last_seen: booklet.Booklet(Option(Int)),
   bot: bot.Bot,
@@ -158,9 +155,9 @@ fn reboot_pending(now: Int) -> Bool {
   }
 }
 
-/// Le conteneur reboot écrit l'horodatage du reboot prévu dans ce fichier,
-/// scripts/boot-update.sh le supprime une fois tout redémarré. Passé
-/// max_hold_seconds, on considère que quelque chose a échoué et on n'attend plus.
+/// The reboot container writes the scheduled reboot time to this file and
+/// scripts/boot-update.sh removes it once everything is back up. Past
+/// max_hold_seconds, assume something failed and stop holding.
 pub fn is_reboot_pending(raw: String, now: Int) -> Bool {
   case int.parse(string.trim(raw)) {
     Ok(scheduled_at) -> now - scheduled_at < max_hold_seconds

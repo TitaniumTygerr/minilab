@@ -39,7 +39,7 @@ pub type ServiceDefinition {
   )
 }
 
-// ── Registre ─────────────────────────────────────────────────────────────
+// ── Registry ─────────────────────────────────────────────────────────────
 
 pub fn services() -> List(#(ServiceName, ServiceDefinition)) {
   [
@@ -206,7 +206,7 @@ pub fn service_name_from_string(value: String) -> Result(ServiceName, Nil) {
   }
 }
 
-// ── Dérivés ──────────────────────────────────────────────────────────────
+// ── Derived ──────────────────────────────────────────────────────────────
 
 pub fn all_services() -> List(ServiceName) {
   services()

@@ -1,10 +1,7 @@
 #!/bin/bash
-# =============================================================================
-#  reboot.sh — Reboot mensuel du Pi, le 1er à 4h (voir Dockerfile), une fois la
-#  backup du jour terminée. Au boot, minilab.service met tous les services à
-#  jour (scripts/boot-update.sh).
-#  `reboot.sh --check` vérifie seulement que le reboot est autorisé.
-# =============================================================================
+# Monthly reboot on the 1st at 4am (see Dockerfile), once that day's backup is
+# done. At boot, minilab.service updates everything (scripts/boot-update.sh).
+# `reboot.sh --check` only checks that rebooting is allowed.
 
 REPORT_FILE="/mnt/ssd/backups/last-run.log"
 PENDING_FILE="/mnt/ssd/reboot/pending"
@@ -34,12 +31,12 @@ for ((i = 0; i < MAX_WAIT_MIN; i++)); do
 done
 
 if [ "$i" -lt "$MAX_WAIT_MIN" ]; then
-  log "backup du jour terminée, reboot"
+  log "today's backup done, rebooting"
 else
-  log "pas de backup du jour après ${MAX_WAIT_MIN} min, reboot quand même"
+  log "no backup today after ${MAX_WAIT_MIN} min, rebooting anyway"
 fi
 
 if ! login1 Reboot boolean:false; then
-  log "échec de la demande de reboot"
+  log "reboot request failed"
   rm -f "$PENDING_FILE"
 fi

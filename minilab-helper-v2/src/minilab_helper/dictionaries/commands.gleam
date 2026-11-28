@@ -18,7 +18,7 @@ pub type CommandName {
   Overview
 }
 
-// ── Définitions ──────────────────────────────────────────────────────────
+// ── Definitions ──────────────────────────────────────────────────────────
 
 fn service_option(description: String) -> slash_command.CommandOption {
   CommandOption(
@@ -105,7 +105,7 @@ pub fn command_definitions() -> List(#(CommandName, SlashCommand)) {
   ]
 }
 
-// ── Dérivés ──────────────────────────────────────────────────────────────
+// ── Derived ──────────────────────────────────────────────────────────────
 
 pub fn build_slash_commands() -> List(SlashCommand) {
   command_definitions()

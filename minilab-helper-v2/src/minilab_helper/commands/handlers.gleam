@@ -402,7 +402,7 @@ pub fn handle_shutdown(
 @external(erlang, "os", "cmd")
 fn os_cmd(command: charlist.Charlist) -> charlist.Charlist
 
-// ── Options de commande (colocalisé depuis l'ancien commands/private.gleam) ─
+// ── Command options ──────────────────────────────────────────────────────
 
 fn get_service_option(
   pkt: InteractionCreatePacketData,

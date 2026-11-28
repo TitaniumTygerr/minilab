@@ -12,7 +12,7 @@ RUN if [ "$SCOREBOARD_VERSION" = latest ]; then \
       url=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/rollerderby/scoreboard/releases/latest) \
       && SCOREBOARD_VERSION=${url##*/}; \
     fi \
-    && echo "Scoreboard : $SCOREBOARD_VERSION" \
+    && echo "Scoreboard: $SCOREBOARD_VERSION" \
     && git clone --depth 1 --branch "$SCOREBOARD_VERSION" \
     https://github.com/rollerderby/scoreboard.git .
 

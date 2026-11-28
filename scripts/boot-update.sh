@@ -1,10 +1,6 @@
 #!/bin/bash
-# =============================================================================
-#  boot-update.sh — Lancé par minilab.service une fois les services par défaut
-#  démarrés : pull des images, rebuild des images maison, seuls les services par
-#  défaut restent running, les autres sont recréés à jour mais arrêtés, puis
-#  nettoyage.
-# =============================================================================
+# Run by minilab.service once default services are up: pulls and rebuilds
+# images, recreates optional services up to date but stopped, then prunes.
 set -o pipefail
 trap 'rm -f /mnt/ssd/reboot/pending' EXIT
 cd "$(dirname "$0")/.." || exit 1

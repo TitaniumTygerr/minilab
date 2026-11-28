@@ -19,8 +19,7 @@ import minilab_helper/commons
 import minilab_helper/dictionaries/docker_services.{type ServiceName}
 import simplifile
 
-/// Timeout par appel Docker individuel lorsqu'ils sont parallélisés (chaque
-/// service a son propre process, donc ce n'est pas le budget total).
+/// Per-call timeout when Docker calls run in parallel (not a total budget).
 const docker_call_timeout_ms = 10_000
 
 pub type DockerError {
@@ -84,7 +83,7 @@ pub type HostStorageUsage {
   HostStorageUsage(sd: HostStorageInfo, ssd: HostStorageInfo)
 }
 
-// ── Client & requêtes bas niveau ─────────────────────────────────────────
+// ── Client & low-level requests ──────────────────────────────────────────
 
 pub type Client {
   Client(host: String, port: Int)
@@ -103,7 +102,7 @@ pub fn new_client() -> Client {
   Client(host: host, port: port)
 }
 
-/// Effectue un GET sur le docker-socket-proxy et renvoie le corps brut.
+/// GET on docker-socket-proxy, returns the raw body.
 fn get_json(client: Client, path: String) -> Result(String, DockerError) {
   let req =
     request.new()
@@ -120,7 +119,7 @@ fn get_json(client: Client, path: String) -> Result(String, DockerError) {
   }
 }
 
-/// POST à corps vide. 204 et 304 (déjà démarré/arrêté) sont des succès.
+/// Empty-body POST. 204 and 304 (already started/stopped) are successes.
 fn post_empty(client: Client, path: String) -> Result(Nil, DockerError) {
   let req =
     request.new()
@@ -138,7 +137,7 @@ fn post_empty(client: Client, path: String) -> Result(Nil, DockerError) {
   }
 }
 
-/// POST avec un corps JSON, renvoie le corps de la réponse (200/201 = succès).
+/// POST with a JSON body, returns the response body (200/201 = success).
 fn post_json(
   client: Client,
   path: String,
@@ -161,9 +160,8 @@ fn post_json(
   }
 }
 
-/// POST avec un corps JSON, renvoie le corps brut de la réponse (BitArray,
-/// pas de décodage UTF-8) — utilisé pour lire un flux Docker exec multiplexé
-/// sans corrompre les en-têtes de frame binaires.
+/// POST with a JSON body, returns the raw BitArray (no UTF-8 decoding) so the
+/// binary frame headers of a multiplexed Docker exec stream stay intact.
 fn post_json_bits(
   client: Client,
   path: String,
@@ -190,9 +188,9 @@ fn post_json_bits(
   }
 }
 
-// ── Statuts ──────────────────────────────────────────────────────────────
+// ── Statuses ─────────────────────────────────────────────────────────────
 
-/// Renvoie le statut du conteneur d'un service (GET /containers/{name}/json).
+/// Container status of a service (GET /containers/{name}/json).
 fn get_container_status(
   client: Client,
   name: ServiceName,
@@ -258,7 +256,7 @@ pub fn get_all_statuses(
   |> result.all
 }
 
-// ── Ressources ───────────────────────────────────────────────────────────
+// ── Resources ────────────────────────────────────────────────────────────
 
 type CpuStats {
   CpuStats(total_usage: Int, system_cpu_usage: Int, online_cpus: Int)
@@ -272,7 +270,7 @@ type Stats {
   Stats(cpu: CpuStats, precpu: CpuStats, memory: MemoryStats)
 }
 
-/// Récupère un snapshot des stats CPU/RAM (GET /containers/{name}/stats?stream=false).
+/// CPU/RAM stats snapshot (GET /containers/{name}/stats?stream=false).
 pub fn get_resource_usage(
   client: Client,
   name: ServiceName,
@@ -289,9 +287,7 @@ pub fn get_resource_usage(
   |> result.map(compute_resource_usage)
 }
 
-/// Version parallélisée de `get_resource_usage` pour plusieurs services :
-/// chaque appel Docker `/stats` tourne dans son propre process, donc le
-/// coût total est celui du plus lent, pas la somme.
+/// Parallel `get_resource_usage`: total cost is the slowest call instead of the sum.
 pub fn get_all_resource_usages(
   client: Client,
   names: List(ServiceName),
@@ -371,7 +367,7 @@ fn compute_resource_usage(stats: Stats) -> ResourceUsage {
 
 const thermal_zone_path = "/sys/class/thermal/thermal_zone0/temp"
 
-/// Lit la température du RPi en °C (le fichier contient des millidegrés).
+/// RPi temperature in °C (the file holds millidegrees).
 pub fn get_rpi_temperature() -> Result(Int, Nil) {
   use raw <- result.try(
     simplifile.read(from: thermal_zone_path) |> result.replace_error(Nil),
@@ -383,7 +379,7 @@ pub fn get_rpi_temperature() -> Result(Int, Nil) {
   Ok(float.round(int.to_float(millidegrees) /. 1000.0))
 }
 
-// ── Ressources hôte ──────────────────────────────────────────────────────
+// ── Host resources ───────────────────────────────────────────────────────
 
 const host_stat_path = "/host/stat"
 
@@ -514,9 +510,9 @@ fn kb_to_gb(kb: Int) -> Float {
 @external(erlang, "os", "cmd")
 fn os_cmd(command: charlist.Charlist) -> charlist.Charlist
 
-// ── Contrôle ─────────────────────────────────────────────────────────────
+// ── Control ──────────────────────────────────────────────────────────────
 
-/// Démarre un service (POST /containers/{name}/start).
+/// POST /containers/{name}/start
 pub fn start_service(
   client: Client,
   name: ServiceName,
@@ -525,7 +521,7 @@ pub fn start_service(
   post_empty(client, "/containers/" <> container_name <> "/start")
 }
 
-/// Arrête proprement un service (POST /containers/{name}/stop?t=10).
+/// POST /containers/{name}/stop?t=10
 pub fn stop_service(
   client: Client,
   name: ServiceName,
@@ -534,7 +530,7 @@ pub fn stop_service(
   post_empty(client, "/containers/" <> container_name <> "/stop?t=10")
 }
 
-/// Redémarre un service (POST /containers/{name}/restart?t=10).
+/// POST /containers/{name}/restart?t=10
 pub fn restart_service(
   client: Client,
   name: ServiceName,

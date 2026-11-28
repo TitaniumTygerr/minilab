@@ -11,7 +11,7 @@ pub fn summer_uses_cest_utc_plus_2_test() {
 }
 
 pub fn just_before_spring_forward_is_still_cet_test() {
-  // 2026-03-29 00:59:00 UTC — bascule DST à 01:00 UTC ce jour-là
+  // 2026-03-29 00:59:00 UTC, DST switches at 01:00 UTC that day
   assert format_date_fr(1_774_745_940) == "29/03/2026 01:59:00"
 }
 
@@ -21,7 +21,7 @@ pub fn spring_forward_switches_to_cest_test() {
 }
 
 pub fn just_before_fall_back_is_still_cest_test() {
-  // 2026-10-25 00:59:00 UTC — bascule DST à 01:00 UTC ce jour-là
+  // 2026-10-25 00:59:00 UTC, DST switches at 01:00 UTC that day
   assert format_date_fr(1_792_889_940) == "25/10/2026 02:59:00"
 }
 

@@ -266,7 +266,7 @@ pub fn build_overview_vpn_embed(peers: List(PeerInfo)) -> embed.Embed {
   }
 }
 
-// ── Rendu (helpers colocalisés depuis l'ancien commands/private.gleam) ────
+// ── Rendering ────────────────────────────────────────────────────────────
 
 pub fn temp_emoji_float(celsius: Float) -> String {
   case celsius >=. 70.0 {

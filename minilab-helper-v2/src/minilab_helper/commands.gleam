@@ -73,7 +73,7 @@ fn dispatch(
   }
 }
 
-// ── Autorisation ─────────────────────────────────────────────────────────
+// ── Authorization ────────────────────────────────────────────────────────
 
 fn is_owner(
   pkt: InteractionCreatePacketData,

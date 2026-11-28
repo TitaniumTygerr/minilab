@@ -31,8 +31,8 @@ pub fn only_the_six_controllable_services_are_returned_test() {
 }
 
 pub fn groups_follow_the_fixed_category_order_test() {
-  // Réseau avant Jeux dans la liste d'entrée, mais Game doit sortir en
-  // premier — l'ordre suit CATEGORY_ORDER, pas l'ordre d'entrée.
+  // Network comes before Game in the input, but Game must come out first:
+  // order follows category_order, not input order.
   let grouped = group_by_category([Cloudflared, Valheim])
 
   assert grouped == [#(Game, [Valheim]), #(Network, [Cloudflared])]

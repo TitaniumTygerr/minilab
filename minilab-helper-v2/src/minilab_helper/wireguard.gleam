@@ -18,18 +18,18 @@ import minilab_helper/monitoring
 
 const poll_interval_ms = 15_000
 
-/// 5 minutes sans handshake = déconnecté.
+/// 5 minutes without a handshake = disconnected.
 const peer_timeout_seconds = 300
 
 pub type WireGuardState {
   WireGuardState(
-    /// pubkey -> timestamp unix du dernier handshake connu
+    /// pubkey -> unix timestamp of the last known handshake
     seen_handshakes: Dict(String, Int),
-    /// pubkeys actuellement connectés
+    /// currently connected pubkeys
     connected_peers: Set(String),
-    /// pubkey -> nom (chargé depuis WG_PEERS)
+    /// pubkey -> name (from WG_PEERS)
     peer_names: Dict(String, String),
-    /// pubkeys dans l'ordre de déclaration de WG_PEERS (les Dict n'ont pas d'ordre stable)
+    /// pubkeys in WG_PEERS order (Dicts have no stable order)
     peer_order: List(String),
   )
 }
@@ -110,7 +110,7 @@ fn handle_message(
   }
 }
 
-// ── Extraction des pubkeys (pur) ─────────────────────────────────────────
+// ── Pubkey extraction (pure) ─────────────────────────────────────────────
 
 pub fn extract_pubkeys(output: String) -> List(String) {
   output
@@ -191,7 +191,7 @@ fn is_base64_char(char: String) -> Bool {
   }
 }
 
-// ── Parsing des handshakes (pur) ─────────────────────────────────────────
+// ── Handshake parsing (pure) ─────────────────────────────────────────────
 
 pub fn parse_handshakes(output: String) -> List(#(String, Int)) {
   output
@@ -219,7 +219,7 @@ fn parse_line(line: String) -> Result(#(String, Int), Nil) {
   }
 }
 
-// ── Diff pur (port fidèle de check-wireguard-handshakes.ts) ─────────────
+// ── Pure diff ────────────────────────────────────────────────────────────
 
 pub fn diff_handshakes(
   state: WireGuardState,
@@ -285,7 +285,7 @@ fn diff_one(
   }
 }
 
-// ── Cycles impurs (shells) ────────────────────────────────────────────────
+// ── Impure loops ─────────────────────────────────────────────────────────
 
 fn check_wireguard_handshakes(
   docker_client: docker.Client,
@@ -371,7 +371,7 @@ pub fn load_peer_names(
   }
 }
 
-// ── Lectures pures ────────────────────────────────────────────────────────
+// ── Pure reads ───────────────────────────────────────────────────────────
 
 pub fn get_all_peers(state: booklet.Booklet(WireGuardState)) -> List(PeerInfo) {
   let state = booklet.get(state)

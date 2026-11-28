@@ -1,8 +1,6 @@
 #!/bin/bash
-# =============================================================================
-#  setup-databases.sh — Crée les bases et utilisateurs MariaDB des services.
-#  Idempotent : à lancer sur le Pi, conteneur mariadb démarré.
-# =============================================================================
+# Creates the services' MariaDB databases and users.
+# Run on the Pi with the mariadb container up (idempotent).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,7 +9,7 @@ env_value() {
   value=$(grep -E "^$1=" .env | tail -n 1 | cut -d= -f2-)
   value="${value%\"}" && value="${value#\"}"
   value="${value%\'}" && value="${value#\'}"
-  [ -n "$value" ] || { echo "ERREUR : $1 vide ou absent de .env" >&2; exit 1; }
+  [ -n "$value" ] || { echo "ERROR: $1 empty or missing from .env" >&2; exit 1; }
   printf '%s' "$value"
 }
 
@@ -25,4 +23,4 @@ GRANT ALL PRIVILEGES ON \`$db\`.* TO '$db'@'%';
 done
 
 docker exec -i mariadb sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mariadb -uroot' <<<"$sql"
-echo "✅ Bases prêtes : gitea, nextcloud, vaultwarden"
+echo "✅ Databases ready: gitea, nextcloud, vaultwarden"

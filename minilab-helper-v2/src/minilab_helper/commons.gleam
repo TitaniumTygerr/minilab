@@ -4,14 +4,11 @@ import gleam/int
 import gleam/list
 import gleam/result
 
-// ── Concurrence ──────────────────────────────────────────────────────────
+// ── Concurrency ──────────────────────────────────────────────────────────
 
-/// Applique `f` à chaque élément dans un process séparé, en parallèle, puis
-/// attend les résultats dans l'ordre d'origine. `on_timeout` reconstruit une
-/// valeur de repli à partir de l'élément d'origine, pour tout process qui
-/// n'a pas répondu sous `timeout_ms`. Utile pour les appels I/O indépendants
-/// (une requête HTTP par service par ex.) dont le coût total serait sinon la
-/// somme plutôt que le max.
+/// Maps `f` over `items` in parallel processes, keeping the original order.
+/// `on_timeout` builds a fallback for items not done within `timeout_ms`.
+/// Total cost is the slowest call instead of the sum.
 pub fn parallel_map(
   items: List(a),
   timeout_ms: Int,
@@ -31,9 +28,9 @@ pub fn parallel_map(
   })
 }
 
-// ── Heure ────────────────────────────────────────────────────────────────
+// ── Time ─────────────────────────────────────────────────────────────────
 
-/// Timestamp unix courant, en secondes.
+/// Current unix timestamp, in seconds.
 pub fn now() -> Int {
   os_system_time(atom.create("second"))
 }
@@ -41,12 +38,9 @@ pub fn now() -> Int {
 @external(erlang, "os", "system_time")
 fn os_system_time(unit: atom.Atom) -> Int
 
-/// Formate un timestamp unix (secondes) en heure locale Europe/Paris,
-/// au format `JJ/MM/AAAA HH:MM:SS` — approximation pure Gleam de
-/// `date.toLocaleString("fr-FR", {timeZone: "Europe/Paris"})` du v1.
-/// Aucune dépendance externe : les bibliothèques Gleam de date/heure
-/// disponibles n'ont pas de support fuseau horaire nommé assez mûr
-/// (vérifié : `sidereal`, `tempo`) pour un simple besoin d'affichage.
+/// Formats a unix timestamp as Europe/Paris local time, `DD/MM/YYYY HH:MM:SS`.
+/// Hand-rolled: Gleam date libraries (`sidereal`, `tempo`) lack mature named
+/// timezone support.
 pub fn format_date_fr(timestamp: Int) -> String {
   let local_ts = timestamp + paris_offset_seconds(timestamp)
 
@@ -78,10 +72,8 @@ fn pad2(n: Int) -> String {
   }
 }
 
-/// Décalage Europe/Paris en secondes pour un instant UTC donné : +2h (CEST)
-/// entre le dernier dimanche de mars 01:00 UTC et le dernier dimanche
-/// d'octobre 01:00 UTC, +1h (CET) le reste de l'année — règle UE stable
-/// depuis 1996.
+/// Europe/Paris offset: +2h (CEST) between the last Sundays of March and
+/// October at 01:00 UTC, +1h (CET) otherwise. EU rule, stable since 1996.
 fn paris_offset_seconds(timestamp: Int) -> Int {
   case is_cest(timestamp) {
     True -> 2 * 3600
@@ -96,14 +88,14 @@ fn is_cest(timestamp: Int) -> Bool {
   timestamp >= dst_start && timestamp < dst_end
 }
 
-/// Jours depuis l'epoch (1970-01-01) du dernier dimanche du mois donné.
+/// Days since epoch of the last Sunday of the given month.
 fn last_sunday_days(year: Int, month: Int) -> Int {
   let last_day = days_in_month(year, month)
   let last_day_z = days_from_civil(year, month, last_day)
   last_day_z - day_of_week(last_day_z)
 }
 
-/// 0 = dimanche .. 6 = samedi. 1970-01-01 (z=0) était un jeudi.
+/// 0 = Sunday .. 6 = Saturday. 1970-01-01 (z=0) was a Thursday.
 fn day_of_week(z: Int) -> Int {
   floor_mod(z + 4, 7)
 }
@@ -124,11 +116,8 @@ fn days_in_month(year: Int, month: Int) -> Int {
   }
 }
 
-/// Algorithme civil_from_days / days_from_civil de Howard Hinnant — valide
-/// pour toute date proleptique grégorienne. On reste sur une division
-/// entière classique (troncature) plutôt qu'un plancher explicite : pour
-/// tout usage réel de ce bot (dates après 1970), les opérandes sont
-/// toujours positifs, donc les deux coïncident.
+/// Howard Hinnant's civil_from_days / days_from_civil. Truncating division
+/// instead of floor is fine: operands are always positive for dates after 1970.
 fn civil_from_days(z: Int) -> #(Int, Int, Int) {
   let z = z + 719_468
   let era = z / 146_097

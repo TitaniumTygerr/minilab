@@ -1,33 +1,24 @@
 #!/bin/bash
-# =============================================================================
-#  setup-boot.sh — Lance la stack minilab via docker compose au boot
-#  À exécuter en root sur le Raspberry Pi, une fois le .env rempli (idempotent)
+# Installs minilab.service, which starts the stack with docker compose at boot.
+# Run as root on the Pi once .env is filled (idempotent).
 #
-#  Sans ça, au boot, c'est dockerd qui relance les conteneurs (restart:
-#  unless-stopped) dans le désordre, sans depends_on ni healthchecks : un
-#  service en network_mode service:wireguard peut démarrer avant wireguard et
-#  rester planté.
-#
-#  Le principe : à l'extinction, ExecStop fait un `docker compose stop` → les
-#  conteneurs sont « arrêtés manuellement », donc dockerd ne les relance pas au
-#  boot. Ensuite, ExecStart fait `docker compose up -d`, qui démarre seulement
-#  les services par défaut, dans l'ordre. La politique unless-stopped continue
-#  de relancer un conteneur qui crashe en cours de route.
-#
-#  Limite : après une coupure de courant, ExecStop n'a pas tourné, donc dockerd
-#  relance tout ce qui tournait, dans le désordre. Le `up -d` qui suit
-#  redémarre ce qui a échoué.
-# =============================================================================
+# Without it, dockerd restarts containers on its own (unless-stopped), in no
+# order and ignoring depends_on/healthchecks: a service sharing wireguard's
+# network namespace can start first and stay broken. ExecStop runs
+# `compose stop`, so dockerd leaves the containers alone at boot and ExecStart
+# brings up the default services in order.
+# After a power cut ExecStop never ran: dockerd restarts everything in no
+# order, and the `up -d` that follows restarts what failed.
 set -e
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 UNIT_FILE="/etc/systemd/system/minilab.service"
 DOCKER_BIN="$(command -v docker)"
 
-[ -f "$REPO_DIR/.env" ] || { echo "ERREUR : $REPO_DIR/.env introuvable."; exit 1; }
-(cd "$REPO_DIR" && "$DOCKER_BIN" compose config -q) || { echo "ERREUR : config compose invalide."; exit 1; }
+[ -f "$REPO_DIR/.env" ] || { echo "ERROR: $REPO_DIR/.env not found."; exit 1; }
+(cd "$REPO_DIR" && "$DOCKER_BIN" compose config -q) || { echo "ERROR: invalid compose config."; exit 1; }
 
-echo "=== Écriture de $UNIT_FILE (repo : $REPO_DIR) ==="
+echo "=== Writing $UNIT_FILE (repo: $REPO_DIR) ==="
 cat >"$UNIT_FILE" <<EOF
 [Unit]
 Description=minilab (docker compose)
@@ -54,5 +45,5 @@ EOF
 
 systemctl daemon-reload
 systemctl enable --now minilab.service
-echo "=== ✅ minilab.service activé ==="
+echo "=== ✅ minilab.service enabled ==="
 systemctl --no-pager status minilab.service | head -n 5
