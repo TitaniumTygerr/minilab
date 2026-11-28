@@ -1,0 +1,205 @@
+# MiniLab
+
+A raw, private-by-default homelab base for a Raspberry Pi 4 B. Everything runs in Docker Compose, everything is reached through WireGuard, and a Discord bot keeps an eye on it.
+
+## What this is
+
+- **A base, not a turnkey product.** It's built around my own hardware and habits. Read it, take what's useful, adapt the rest. Some values are specific to my setup (see [Adapting it](#adapting-it)).
+- **Sized for a Raspberry Pi 4 B (8 GB).** The OS runs from the SD card, all data lives on a USB SSD mounted at `/mnt/ssd`. Images were chosen for arm64.
+- **Private by design.** One UDP port is open to the internet: WireGuard. Web apps, game servers, DNS and admin access all go through the tunnel. There is one deliberate exception, [described below](#the-one-exception-pingvin-share).
+- **Monitored from Discord.** [minilab-helper](#minilab-helper-the-discord-bot) reports crashes, VPN connections and backups by DM, and lets me start or stop services from my phone.
+- **One piece of a bigger whole.** MiniLab belongs to MiniHub, my personal set of small machines: a 3D-printer server (MiniPrint, running MainsailOS), a NAS to come, and more over time. MiniLab is the one that hosts services, and the bot already watches MiniPrint too.
+
+The project is maintained. Questions are welcome in [GitHub issues](https://github.com/TitaniumTygerr/minilab/issues).
+
+## Network architecture
+
+```mermaid
+flowchart TB
+    peers["VPN peers<br/>admins and guests"]
+    visitor["Anyone with a<br/>Pingvin share link"]
+    cf["Cloudflare<br/>quick tunnel"]
+    discord["Discord"]
+    router["Home router<br/>forwards 51820/udp only"]
+    lan["Home LAN<br/>MiniPrint, …"]
+
+    subgraph pi["Raspberry Pi 4 B · UFW denies everything but 51820/udp"]
+        subgraph wgns["WireGuard network namespace"]
+            wg["WireGuard<br/>10.13.13.1 · firewall.sh"]
+            swag["SWAG<br/>reverse proxy, wildcard TLS"]
+            games["Game servers<br/>Valheim · Cobblemon · Zomboid"]
+        end
+        subgraph bridge["minilab bridge network · 172.20.0.0/24"]
+            pihole["Pi-hole<br/>DNS + local records"]
+            apps["Web apps<br/>Nextcloud · Vaultwarden · Jellyfin<br/>Gitea · Scoreboard"]
+            mariadb["MariaDB"]
+            pingvin["Pingvin Share"]
+            cloudflared["cloudflared"]
+            bot["minilab-helper<br/>Discord bot"]
+        end
+        subgraph proxynet["docker-proxy network · internal"]
+            dsp["docker-socket-proxy"]
+        end
+        host["Host<br/>SSH · Docker engine"]
+    end
+
+    peers -- "WireGuard · 51820/udp" --> router --> wg
+    wg --> swag --> apps
+    wg --> games
+    wg -- "DNS" --> pihole
+    wg -. "admins only" .-> mariadb
+    wg -. "admins only" .-> host
+    wg -. "admins only" .-> lan
+    apps --> mariadb
+    visitor --> cf -- "outbound tunnel" --> cloudflared --> pingvin
+    bot -- "filtered Docker API" --> dsp --> host
+    bot --> discord
+    bot -- "printer status" --> lan
+```
+
+### What's exposed
+
+- The router forwards a single port, `51820/udp`, to WireGuard. UFW on the host denies everything else. SSH only accepts connections from the LAN and the VPN.
+- SWAG and the game servers share WireGuard's network namespace (`network_mode: service:wireguard`), so peers reach them directly on the tunnel address. No container publishes a port on the host except WireGuard: from outside the Pi, the tunnel is the only way in.
+- Peers use a full tunnel (`AllowedIPs = 0.0.0.0/0`): all their traffic goes through the Pi, so Pi-hole blocks ads on their devices wherever they are.
+
+### How names resolve
+
+Every web app has a real domain, `<app>.<subdomain>.duckdns.org`, with a valid wildcard TLS certificate. SWAG gets the certificate through a DNS challenge with DuckDNS, so no HTTP port ever has to be opened.
+
+Publicly, those names point at the home IP, where nothing answers but WireGuard. Inside the tunnel, Pi-hole local records point them at the Pi. The result: the names only work for VPN peers, and everyone gets proper HTTPS without self-signed certificates.
+
+### Admins and guests
+
+WireGuard peers come in two kinds. [wireguard/firewall.sh](wireguard/firewall.sh) applies the rules when the tunnel comes up, and the admin peers are listed in `.env` (`WG_ADMIN_PEERS`).
+
+| Access | Guests | Admins |
+|---|:-:|:-:|
+| Web apps through SWAG | ✅ | ✅ |
+| Game servers | ✅ | ✅ |
+| Pi-hole DNS and internet through the tunnel | ✅ | ✅ |
+| Gitea over SSH (port 2222) | ✅ | ✅ |
+| Pi-hole admin UI, Vaultwarden admin page | ❌ | ✅ |
+| Host SSH, MariaDB | ❌ | ✅ |
+| Home LAN (MiniPrint, …) | ❌ | ✅ |
+
+Guests still need an account in each app: sign-ups are disabled in Nextcloud, Vaultwarden and Gitea.
+
+### The one exception: Pingvin Share
+
+Pingvin Share is a file-sharing app, and its point is to send files to people who don't have the VPN. So it's published through a Cloudflare quick tunnel: `cloudflared` opens an outbound connection to Cloudflare, which serves Pingvin on a random `trycloudflare.com` URL. No port is opened, and the URL changes every time the tunnel restarts. [pingvin/entrypoint.sh](pingvin/entrypoint.sh) picks up the new URL at startup so share links stay correct.
+
+## Services
+
+Each compose file holds one category of services. Some categories are always on, the others are [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) that I start on demand, mostly to save RAM.
+
+| Category | File | Runs | Services |
+|---|---|---|---|
+| Network | [docker-compose.network.yml](docker-compose.network.yml) | always | WireGuard, Pi-hole, SWAG, DuckDNS (dynamic DNS), cloudflared |
+| Utils | [docker-compose.utils.yml](docker-compose.utils.yml) | always | MariaDB, docker-socket-proxy, backup, monthly reboot |
+| Interface | [docker-compose.interface.yml](docker-compose.interface.yml) | always | minilab-helper (Discord bot) |
+| Web apps | [docker-compose.web-apps.yml](docker-compose.web-apps.yml) | always | Nextcloud (files), Vaultwarden (passwords), Pingvin Share (file sharing) |
+| Apps | [docker-compose.apps.yml](docker-compose.apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard |
+| Game servers | [docker-compose.game-servers.yml](docker-compose.game-servers.yml) | on demand | Valheim, Cobblemon (Minecraft modpack), Project Zomboid |
+| Dev tools | [docker-compose.dev-tools.yml](docker-compose.dev-tools.yml) | on demand | Gitea, GitHub Actions runner |
+
+[docker-compose.yml](docker-compose.yml) defines the two networks and includes every file. `docker compose up -d` starts the always-on services. On-demand ones start from Discord with `/start`, or with `docker compose --profile <profile> up -d <service>`.
+
+## minilab-helper, the Discord bot
+
+The bot lives in [minilab-helper-v2/](minilab-helper-v2/). It's written in [Gleam](https://gleam.run) and runs on the Erlang VM. It only answers its owner (`DISCORD_OWNER_ID`), and its messages are in French.
+
+| Command | What it does |
+|---|---|
+| `/overview` | Services, resources and VPN in one message |
+| `/status` | State and health of every service, by category |
+| `/resources` | CPU, RAM, temperature, SD and SSD usage of the Pi |
+| `/start`, `/stop`, `/restart` | Control the on-demand services (games, apps, Gitea) |
+| `/vpn` | Connected WireGuard peers |
+| `/miniprint` | State of the 3D-printer server: Klipper, Mainsail, webcam, CPU and storage |
+| `/shutdown` | Stop every service and power off the Pi (unreliable for now, see [Known limitations](#known-limitations)) |
+
+It also sends DMs on its own:
+
+- when a service stops, changes health, or keeps restarting;
+- when a VPN peer connects or disconnects;
+- with a summary after each nightly backup.
+
+It talks to Docker only through `docker-socket-proxy`, on an internal network nothing else joins. Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
+
+## Automation
+
+- **Ordered startup.** [scripts/setup-boot.sh](scripts/setup-boot.sh) installs a `minilab.service` systemd unit. On boot it runs `docker compose up -d`, which respects `depends_on` and healthchecks. Without it, Docker would restart containers in random order, and a service inside WireGuard's namespace could start before WireGuard and stay broken.
+- **Updates on every boot.** Once the stack is up, [scripts/boot-update.sh](scripts/boot-update.sh) pulls every image, rebuilds the local ones, recreates the containers, and leaves on-demand services stopped but up to date.
+- **`:latest` on purpose.** Images track `:latest`, or the closest tag that moves with new releases. I'd rather roll back now and then after a bad release, or be pushed to adapt the project, than put off migrations forever.
+- **Nightly backups at 4:00.** The [backup](backup/backup.sh) container archives each service's data and dumps MariaDB. It skips archives identical to the previous one and keeps the last 5 per service (1 for Nextcloud data). Backups go to `/mnt/ssd/backups`.
+- **Monthly reboot.** On the 1st at 4:00, the [reboot](reboot/reboot.sh) container waits for that night's backup, then reboots the Pi through the host's D-Bus. The boot then applies updates.
+
+## Getting started
+
+### Requirements
+
+- A Raspberry Pi 4 B. 8 GB is recommended: Cobblemon alone is allowed up to 5 GB.
+- A USB SSD for data, and an SD card for the OS.
+- A 64-bit Linux distribution with systemd. `setup-rpi.sh` assumes a Debian-based one (apt, UFW): I run Ubuntu Server, and Raspberry Pi OS Lite should work just as well, since the scripts were first written for it.
+- A public IPv4 address and a router that can forward a UDP port.
+- A [DuckDNS](https://www.duckdns.org) subdomain and a [Discord bot application](https://discord.com/developers/applications).
+
+### Install
+
+Run these on the Pi, from the repo:
+
+1. `sudo ./scripts/setup-rpi.sh`: system updates, Docker, UFW, fail2ban, unattended upgrades.
+2. `sudo ./scripts/setup-ssd.sh`: formats the SSD, mounts it on `/mnt/ssd` and creates the folders. **It wipes the disk**: check `DEVICE` at the top of the script first.
+3. `sudo ./scripts/setup-media.sh`: creates a size-capped volume for media, shared by Nextcloud and Jellyfin.
+4. `cp .env.example .env` and fill it in.
+5. `docker compose up -d mariadb`, then `./scripts/setup-databases.sh` to create the app databases.
+6. `sudo ./scripts/setup-boot.sh`: installs `minilab.service` and starts the stack.
+
+Then, outside the repo:
+
+- Forward `51820/udp` on the router to the Pi.
+- Make WireGuard's `PostUp` and `PostDown` call `sh /minilab/firewall.sh up %i` and `sh /minilab/firewall.sh down %i`, in `/mnt/ssd/wireguard/config/templates/server.conf`, then restart `wireguard`.
+- Create `/mnt/ssd/swag/config/nginx/admin-peers.conf` with one `allow <admin peer IP>;` line per admin peer.
+- Add Pi-hole local DNS records for your app domains.
+- Hand out peer configs: WireGuard generates them in `/mnt/ssd/wireguard/config/peer_<name>/`, QR code included.
+
+### Adapting it
+
+Values that are specific to my setup and worth checking:
+
+- Time zone `Europe/Paris` in every service.
+- Fixed container IPs in `172.20.0.0/24`, also used by `firewall.sh`.
+- `/dev/sda` in `setup-ssd.sh`, the 40 GB media cap in `setup-media.sh`, uid/gid `1000`.
+- `MINILAB_USER` in `setup-rpi.sh` (default `minilab`): any user works, the script adds it to the `docker` group.
+- arm64-specific images for Valheim and Project Zomboid, and Cobblemon's memory limits.
+- The bot's service list is hardcoded in [docker_services.gleam](minilab-helper-v2/src/minilab_helper/dictionaries/docker_services.gleam). A new service needs an entry there to show up.
+- The MiniPrint host (`mini.print`) is hardcoded in [miniprint.gleam](minilab-helper-v2/src/minilab_helper/miniprint.gleam).
+
+The rule I follow: logic lives in the repo, personal values live in `.env` or on the SSD.
+
+## Known limitations
+
+- **The GitHub Actions runner is down,** and it still mounts the host's Docker socket directly, which gives a CI job root-level access to the Pi. Both are on the short-term list.
+- **`/shutdown` is unreliable.**
+- **Backups live on the same SSD as the data.** They protect against mistakes and bad updates, not against a dead disk. There's no off-machine copy yet.
+- **After a power cut,** Docker restarts the containers that were running in random order, before `minilab.service` can start things properly. The `up -d` that follows repairs what failed.
+- **Valheim is an x86 server running under emulation,** and steamcmd updates are unreliable there.
+
+## Roadmap
+
+**Short term**
+- Fix the `/shutdown` command.
+- Fix the GitHub Actions runner.
+- Add monitoring tools: Uptime Kuma and Dockge.
+
+**Medium term**
+- Open the bot to VPN guests, limited to what concerns them: DMs about their own VPN connections, commands to see which apps and games are up.
+
+**Long term**
+- **MiniLab v2** moves the services to a Raspberry Pi 5 or an x86 equivalent, with more power and much more storage.
+- The current Pi 4 becomes **MiniGate**: it keeps only the network layer (VPN, DNS, reverse proxy) and routes traffic to the services on MiniLab v2.
+
+## Questions
+
+Open a [GitHub issue](https://github.com/TitaniumTygerr/minilab/issues), whether it's about a design choice or adapting the setup to your own hardware.
