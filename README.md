@@ -103,13 +103,13 @@ Each compose file holds one category of services. Some categories are always on,
 
 | Category | File | Runs | Services |
 |---|---|---|---|
-| Network | [docker-compose.network.yml](docker-compose.network.yml) | always | WireGuard, Pi-hole, SWAG, DuckDNS (dynamic DNS), cloudflared |
-| Utils | [docker-compose.utils.yml](docker-compose.utils.yml) | always | MariaDB, docker-socket-proxy, backup, monthly reboot |
-| Interface | [docker-compose.interface.yml](docker-compose.interface.yml) | always | minilab-helper (Discord bot) |
-| Web apps | [docker-compose.web-apps.yml](docker-compose.web-apps.yml) | always | Nextcloud (files), Vaultwarden (passwords), Pingvin Share (file sharing) |
-| Apps | [docker-compose.apps.yml](docker-compose.apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard |
-| Game servers | [docker-compose.game-servers.yml](docker-compose.game-servers.yml) | on demand | Valheim, Cobblemon (Minecraft modpack), Project Zomboid |
-| Dev tools | [docker-compose.dev-tools.yml](docker-compose.dev-tools.yml) | on demand | Gitea, GitHub Actions runner |
+| Network | [compose/network.yml](compose/network.yml) | always | WireGuard, Pi-hole, SWAG, DuckDNS (dynamic DNS), cloudflared |
+| Utils | [compose/utils.yml](compose/utils.yml) | always | MariaDB, docker-socket-proxy, backup, monthly reboot |
+| Interface | [compose/interface.yml](compose/interface.yml) | always | minilab-helper (Discord bot) |
+| Web apps | [compose/web-apps.yml](compose/web-apps.yml) | always | Nextcloud (files), Vaultwarden (passwords), Pingvin Share (file sharing) |
+| Apps | [compose/apps.yml](compose/apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard |
+| Game servers | [compose/game-servers.yml](compose/game-servers.yml) | on demand | Valheim, Cobblemon (Minecraft modpack), Project Zomboid |
+| Dev tools | [compose/dev-tools.yml](compose/dev-tools.yml) | on demand | Gitea, GitHub Actions runner |
 
 [docker-compose.yml](docker-compose.yml) defines the two networks and includes every file. `docker compose up -d` starts the always-on services. On-demand ones start from Discord with `/start`, or with `docker compose --profile <profile> up -d <service>`.
 

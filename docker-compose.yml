@@ -11,10 +11,10 @@ networks:
     internal: true
 
 include:
-  - path: ./docker-compose.network.yml
-  - path: ./docker-compose.utils.yml
-  - path: ./docker-compose.interface.yml
-  - path: ./docker-compose.web-apps.yml
-  - path: ./docker-compose.game-servers.yml
-  - path: ./docker-compose.dev-tools.yml
-  - path: ./docker-compose.apps.yml
+  - path: ./compose/network.yml
+  - path: ./compose/utils.yml
+  - path: ./compose/interface.yml
+  - path: ./compose/web-apps.yml
+  - path: ./compose/game-servers.yml
+  - path: ./compose/dev-tools.yml
+  - path: ./compose/apps.yml

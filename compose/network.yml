@@ -70,7 +70,7 @@ services:
     volumes:
       - /mnt/ssd/wireguard/config:/config
       - /lib/modules:/lib/modules:ro
-      - ./services/wireguard/firewall.sh:/minilab/firewall.sh:ro
+      - ../services/wireguard/firewall.sh:/minilab/firewall.sh:ro
     ports:
       - "51820:51820/udp"
     sysctls:
@@ -122,9 +122,9 @@ services:
       - DUCKDNSTOKEN=${DUCKDNS_TOKEN}
     volumes:
       - /mnt/ssd/swag/config:/config
-      - ./services/swag/pihole.subdomain.conf:/config/nginx/proxy-confs/pihole.subdomain.conf:ro
-      - ./services/swag/scoreboard.subdomain.conf:/config/nginx/proxy-confs/scoreboard.subdomain.conf:ro
-      - ./services/swag/vaultwarden.subdomain.conf:/config/nginx/proxy-confs/vaultwarden.subdomain.conf:ro
+      - ../services/swag/pihole.subdomain.conf:/config/nginx/proxy-confs/pihole.subdomain.conf:ro
+      - ../services/swag/scoreboard.subdomain.conf:/config/nginx/proxy-confs/scoreboard.subdomain.conf:ro
+      - ../services/swag/vaultwarden.subdomain.conf:/config/nginx/proxy-confs/vaultwarden.subdomain.conf:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsk", "-o", "/dev/null", "https://localhost"]

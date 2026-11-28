@@ -48,7 +48,7 @@ services:
 
   backup:
     build:
-      context: ./services/backup
+      context: ../services/backup
       dockerfile: Dockerfile
     container_name: backup
     init: true
@@ -65,7 +65,7 @@ services:
 
   reboot:
     build:
-      context: ./services/reboot
+      context: ../services/reboot
       dockerfile: Dockerfile
     container_name: reboot
     init: true
