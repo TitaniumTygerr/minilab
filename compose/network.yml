@@ -97,7 +97,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared
-    command: tunnel --no-autoupdate --metrics 0.0.0.0:20241 --url http://pingvin-share:3000
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:20241 --url http://pingvin-share:3001
     environment:
       - TZ=Europe/Paris
     restart: unless-stopped

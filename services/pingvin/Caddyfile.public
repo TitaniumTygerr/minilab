@@ -1,0 +1,24 @@
+{
+	admin off
+}
+
+:3001 {
+	@unlock {
+		method POST
+		path_regexp ^/api/shares/[^/]+/token$
+	}
+	@read {
+		method GET HEAD
+		not path_regexp ^(/_next/data/[^/]+)?/(|index\.json|(auth|admin|account|upload)([/.].*)?|share/[^/]+/edit(\.json)?)$
+	}
+
+	handle @unlock {
+		reverse_proxy localhost:3000
+	}
+	handle @read {
+		reverse_proxy localhost:3000
+	}
+	handle {
+		respond 403
+	}
+}

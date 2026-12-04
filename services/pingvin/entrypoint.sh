@@ -21,4 +21,6 @@ else
   echo "[minilab] no tunnel URL after ${TIMEOUT}s"
 fi
 
+caddy run --adapter caddyfile --config /minilab/Caddyfile.public &
+
 cd /opt/app && exec sh ./scripts/docker/entrypoint.sh

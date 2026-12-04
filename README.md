@@ -97,6 +97,8 @@ Guests still need an account in each app: sign-ups are disabled in Nextcloud, Va
 
 Pingvin Share is a file-sharing app, and its point is to send files to people who don't have the VPN. So it's published through a Cloudflare quick tunnel: `cloudflared` opens an outbound connection to Cloudflare, which serves Pingvin on a random `trycloudflare.com` URL. No port is opened, and the URL changes every time the tunnel restarts. [services/pingvin/entrypoint.sh](services/pingvin/entrypoint.sh) picks up the new URL at startup so share links stay correct.
 
+The tunnel only reaches a filtered port: [services/pingvin/Caddyfile.public](services/pingvin/Caddyfile.public) lets visitors open and download shares, nothing else. Signing up, signing in, uploading and the admin pages only work over the VPN.
+
 ## Services
 
 Each compose file holds one category of services. Some categories are always on, the others are [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) that I start on demand, mostly to save RAM.
