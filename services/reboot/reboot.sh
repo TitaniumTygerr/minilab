@@ -3,7 +3,7 @@
 # done. At boot, minilab.service updates everything (scripts/boot-update.sh).
 # `reboot.sh --check` only checks that rebooting is allowed.
 
-REPORT_FILE="/mnt/ssd/backups/last-run.log"
+REPORT_FILE="/mnt/ssd/backup-report/last-run.log"
 PENDING_FILE="/mnt/ssd/reboot/pending"
 MAX_WAIT_MIN=180
 

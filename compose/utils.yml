@@ -73,7 +73,7 @@ services:
       - TZ=Europe/Paris
     volumes:
       - /run/dbus:/run/dbus:ro
-      - /mnt/ssd/backups:/mnt/ssd/backups:ro
+      - /mnt/ssd/backup-report:/mnt/ssd/backup-report:ro
       - /mnt/ssd/reboot:/mnt/ssd/reboot
     network_mode: none
     restart: unless-stopped

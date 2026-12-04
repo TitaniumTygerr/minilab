@@ -385,9 +385,9 @@ const host_stat_path = "/host/stat"
 
 const host_meminfo_path = "/host/meminfo"
 
-const sd_mount_path = "/host/rootfs"
+const sd_mount_path = "/host/sd"
 
-const ssd_mount_path = "/host/ssd"
+const ssd_mount_path = "/host/reboot"
 
 pub fn get_host_resources() -> Result(HostResources, Nil) {
   use stat1 <- result.try(read_cpu_stat())

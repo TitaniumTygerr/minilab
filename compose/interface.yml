@@ -15,8 +15,9 @@ services:
       - /sys/class/thermal/thermal_zone0/temp:/sys/class/thermal/thermal_zone0/temp:ro
       - /proc/stat:/host/stat:ro
       - /proc/meminfo:/host/meminfo:ro
-      - /:/host/rootfs:ro
-      - /mnt/ssd:/host/ssd:ro
+      - /var/lib/minilab/sd-probe:/host/sd:ro
+      - /mnt/ssd/backup-report:/host/backup-report:ro
+      - /mnt/ssd/reboot:/host/reboot:ro
     restart: unless-stopped
     dns:
       - 172.20.0.3

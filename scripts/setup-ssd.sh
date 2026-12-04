@@ -64,6 +64,7 @@ mkdir -p \
   "$MOUNT_POINT/jellyfin/config" \
   "$MOUNT_POINT/jellyfin/cache" \
   "$MOUNT_POINT/reboot" \
+  "$MOUNT_POINT/backup-report" \
   "$MOUNT_POINT/backups"
 
 # Containers run as uid 1000

@@ -6,7 +6,8 @@ BACKUP_ROOT="/mnt/ssd/backups"
 DATE=$(date +%Y-%m-%d_%H-%M)
 KEEP=5
 TMP_DIR="$BACKUP_ROOT/.tmp"
-REPORT_FILE="$BACKUP_ROOT/last-run.log"
+REPORT_DIR="/mnt/ssd/backup-report"
+REPORT_FILE="$REPORT_DIR/last-run.log"
 REPORT_TMP="$REPORT_FILE.tmp"
 
 log() {
@@ -63,7 +64,7 @@ backup_files() {
   commit_backup "$service" "$tmp" "tar.gz" "$keep"
 }
 
-mkdir -p "$BACKUP_ROOT" "$TMP_DIR"
+mkdir -p "$BACKUP_ROOT" "$TMP_DIR" "$REPORT_DIR"
 date +%s >"$REPORT_TMP"
 
 log "── $(date) ──"

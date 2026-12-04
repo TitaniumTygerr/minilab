@@ -12,9 +12,9 @@ import minilab_helper/commons.{format_date_fr}
 import minilab_helper/monitoring
 import simplifile
 
-const report_path = "/host/ssd/backups/last-run.log"
+const report_path = "/host/backup-report/last-run.log"
 
-const reboot_pending_path = "/host/ssd/reboot/pending"
+const reboot_pending_path = "/host/reboot/pending"
 
 const host_stat_path = "/host/stat"
 
@@ -90,7 +90,7 @@ fn read_report() -> Result(BackupReport, Nil) {
   parse_report(raw)
 }
 
-/// Pure parser, split from `read_report` so it's testable without `/host/ssd`.
+/// Pure parser, split from `read_report` so it's testable without the host mounts.
 pub fn parse_report(raw: String) -> Result(BackupReport, Nil) {
   case string.split(string.trim(raw), "\n") {
     [] -> Error(Nil)
