@@ -97,6 +97,8 @@ net.ipv6.conf.all.forwarding = 1
 SYSCTL
 fi
 sysctl -p
+echo wireguard >/etc/modules-load.d/wireguard.conf
+modprobe wireguard
 
 echo ""
 echo "=== 9. Booting from the SSD (optional, recommended) ==="

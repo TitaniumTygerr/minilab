@@ -50,7 +50,6 @@ services:
     container_name: wireguard
     cap_add:
       - NET_ADMIN
-      - SYS_MODULE
     environment:
       - PUID=1000
       - PGID=1000
@@ -69,7 +68,6 @@ services:
       - 172.20.0.3
     volumes:
       - /mnt/ssd/wireguard/config:/config
-      - /lib/modules:/lib/modules:ro
       - ../services/wireguard/firewall.sh:/minilab/firewall.sh:ro
     ports:
       - "51820:51820/udp"
@@ -110,8 +108,6 @@ services:
   swag:
     image: lscr.io/linuxserver/swag:latest
     container_name: swag
-    cap_add:
-      - NET_ADMIN
     environment:
       - PUID=1000
       - PGID=1000
