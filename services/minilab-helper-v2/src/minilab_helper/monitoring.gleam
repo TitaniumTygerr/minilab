@@ -4,6 +4,7 @@ import discord_gleam/discord/snowflake.{type Snowflake}
 import discord_gleam/types/message
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Subject}
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -20,6 +21,10 @@ const poll_interval_ms = 60_000
 const initial_delay_ms = 5000
 
 const restart_alert_threshold = 3
+
+const disk_alert_percent = 80.0
+
+const disk_rearm_percent = 75.0
 
 pub type ServiceState {
   ServiceState(
@@ -41,6 +46,8 @@ type PollingState {
     owner_id: Snowflake(snowflake.User),
     docker: docker.Client,
     service_states: dict.Dict(ServiceName, ServiceState),
+    sd_alerted: Bool,
+    ssd_alerted: Bool,
   )
 }
 
@@ -58,6 +65,8 @@ pub fn start(
       owner_id: owner_id,
       docker: docker,
       service_states: dict.new(),
+      sd_alerted: False,
+      ssd_alerted: False,
     ))
     |> actor.returning(subject)
     |> Ok
@@ -72,13 +81,20 @@ fn handle_message(
 ) -> actor.Next(PollingState, Tick) {
   case msg {
     Tick -> {
-      let new_states =
-        poll_statuses(state.docker, state.service_states, fn(text) {
-          dm(state.bot, state.owner_id, text)
-        })
+      let send = fn(text) { dm(state.bot, state.owner_id, text) }
+      let new_states = poll_statuses(state.docker, state.service_states, send)
+      let #(sd_alerted, ssd_alerted) =
+        poll_storage(state.sd_alerted, state.ssd_alerted, send)
 
       process.send_after(state.self, poll_interval_ms, Tick)
-      actor.continue(PollingState(..state, service_states: new_states))
+      actor.continue(
+        PollingState(
+          ..state,
+          service_states: new_states,
+          sd_alerted: sd_alerted,
+          ssd_alerted: ssd_alerted,
+        ),
+      )
     }
   }
 }
@@ -274,7 +290,66 @@ fn diff_restart_count(
   }
 }
 
+/// Alerts once above 80 %, then stays silent until usage drops under 75 %.
+pub fn check_disk(
+  label: String,
+  disk: docker.HostStorageInfo,
+  alerted: Bool,
+) -> #(Bool, Option(String)) {
+  case alerted {
+    False ->
+      case disk.percent >=. disk_alert_percent {
+        False -> #(False, None)
+        True -> #(
+          True,
+          Some(
+            "💾 **"
+            <> label
+            <> "** rempli à "
+            <> float.to_string(disk.percent)
+            <> "% ("
+            <> int.to_string(float.round(disk.used_gb))
+            <> "/"
+            <> int.to_string(float.round(disk.total_gb))
+            <> " Go)",
+          ),
+        )
+      }
+
+    True ->
+      case disk.percent <. disk_rearm_percent {
+        False -> #(True, None)
+        True -> #(
+          False,
+          Some(
+            "✅ **"
+            <> label
+            <> "** est redescendu à "
+            <> float.to_string(disk.percent)
+            <> "%",
+          ),
+        )
+      }
+  }
+}
+
 // ── Polling loop (impure) ────────────────────────────────────────────────
+
+fn poll_storage(
+  sd_alerted: Bool,
+  ssd_alerted: Bool,
+  dm: fn(String) -> Nil,
+) -> #(Bool, Bool) {
+  case docker.get_storage_usage() {
+    Error(Nil) -> #(sd_alerted, ssd_alerted)
+    Ok(usage) -> {
+      let #(sd_alerted, sd_alert) = check_disk("Carte SD", usage.sd, sd_alerted)
+      let #(ssd_alerted, ssd_alert) = check_disk("SSD", usage.ssd, ssd_alerted)
+      list.each(option.values([sd_alert, ssd_alert]), dm)
+      #(sd_alerted, ssd_alerted)
+    }
+  }
+}
 
 fn poll_statuses(
   client: docker.Client,
