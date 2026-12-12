@@ -14,7 +14,7 @@ env_value() {
 }
 
 sql=""
-for db in gitea nextcloud vaultwarden uptime_kuma; do
+for db in gitea nextcloud vaultwarden; do
   password=$(env_value "${db^^}_DB_PASSWORD")
   sql+="CREATE DATABASE IF NOT EXISTS \`$db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '$db'@'%' IDENTIFIED BY '${password//\'/\'\'}';
@@ -23,4 +23,4 @@ GRANT ALL PRIVILEGES ON \`$db\`.* TO '$db'@'%';
 done
 
 docker exec -i mariadb sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mariadb -uroot' <<<"$sql"
-echo "✅ Databases ready: gitea, nextcloud, vaultwarden, uptime_kuma"
+echo "✅ Databases ready: gitea, nextcloud, vaultwarden"

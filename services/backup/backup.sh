@@ -83,8 +83,6 @@ backup_files nextcloud-config /mnt/ssd/nextcloud/config
 backup_files nextcloud-data /mnt/ssd/nextcloud/data 1
 backup_files vaultwarden /mnt/ssd/vaultwarden/data
 backup_files jellyfin /mnt/ssd/jellyfin/config
-backup_files uptime-kuma /mnt/ssd/uptime-kuma/data
-backup_files dockge /mnt/ssd/dockge
 
 # ── Pi-hole ──────────────────────────────────────────────────────────────────
 log "pihole…"

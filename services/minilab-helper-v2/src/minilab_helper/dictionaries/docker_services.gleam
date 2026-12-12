@@ -16,8 +16,6 @@ pub type ServiceName {
   Vaultwarden
   Gitea
   MinilabHelper
-  UptimeKuma
-  Dockge
   DockerSocketProxy
   GithubRunner
   Mariadb
@@ -108,21 +106,6 @@ pub fn services() -> List(#(ServiceName, ServiceDefinition)) {
       ),
     ),
     #(
-      UptimeKuma,
-      ServiceDefinition(
-        "uptime-kuma",
-        "Uptime Kuma",
-        "📈",
-        Interface,
-        False,
-        True,
-      ),
-    ),
-    #(
-      Dockge,
-      ServiceDefinition("dockge", "Dockge", "🐳", Interface, False, True),
-    ),
-    #(
       DockerSocketProxy,
       ServiceDefinition(
         "docker-socket-proxy",
@@ -187,8 +170,6 @@ pub fn service_name_to_string(name: ServiceName) -> String {
     Vaultwarden -> "vaultwarden"
     Gitea -> "gitea"
     MinilabHelper -> "minilabhelper"
-    UptimeKuma -> "uptimekuma"
-    Dockge -> "dockge"
     DockerSocketProxy -> "dockersocketproxy"
     GithubRunner -> "githubrunner"
     Mariadb -> "mariadb"
@@ -214,8 +195,6 @@ pub fn service_name_from_string(value: String) -> Result(ServiceName, Nil) {
     "vaultwarden" -> Ok(Vaultwarden)
     "gitea" -> Ok(Gitea)
     "minilabhelper" -> Ok(MinilabHelper)
-    "uptimekuma" -> Ok(UptimeKuma)
-    "dockge" -> Ok(Dockge)
     "dockersocketproxy" -> Ok(DockerSocketProxy)
     "githubrunner" -> Ok(GithubRunner)
     "mariadb" -> Ok(Mariadb)

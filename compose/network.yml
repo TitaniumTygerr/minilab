@@ -91,7 +91,6 @@ services:
       - ../services/swag/pihole.subdomain.conf:/config/nginx/proxy-confs/pihole.subdomain.conf:ro
       - ../services/swag/scoreboard.subdomain.conf:/config/nginx/proxy-confs/scoreboard.subdomain.conf:ro
       - ../services/swag/vaultwarden.subdomain.conf:/config/nginx/proxy-confs/vaultwarden.subdomain.conf:ro
-      - ../services/swag/dockge.subdomain.conf:/config/nginx/proxy-confs/dockge.subdomain.conf:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsk", "-o", "/dev/null", "https://localhost"]
