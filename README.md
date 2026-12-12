@@ -192,7 +192,7 @@ Run these on the Pi, from the repo:
 Then, outside the repo:
 
 - Forward `51820/udp` on the router to the Pi.
-- Make WireGuard's `PostUp` and `PostDown` call `sh /minilab/firewall.sh up %i` and `sh /minilab/firewall.sh down %i`, in `/mnt/ssd/wireguard/config/templates/server.conf`, then restart `wireguard`.
+- Make WireGuard's `PostUp` and `PostDown` call `sh /minilab/firewall.sh up %i` and `sh /minilab/firewall.sh down %i`, in both `/mnt/ssd/wireguard/config/templates/server.conf` (used whenever the image regenerates the config, for example when `WG_PEERS` changes) and `/mnt/ssd/wireguard/config/wg_confs/wg0.conf` (used at each start). Then run `docker exec wireguard sh /minilab/firewall.sh up wg0`: restarting `wireguard` would cut off the containers that share its network. Until these rules are in place, `wireguard` stays unhealthy.
 - Create `/mnt/ssd/swag/config/nginx/admin-peers.conf` with one `allow <admin peer IP>;` line per admin peer.
 - Enable SWAG's bundled proxy confs for the apps that don't have one in [services/swag/](services/swag/): in `/mnt/ssd/swag/config/nginx/proxy-confs/`, copy `<app>.subdomain.conf.sample` to `<app>.subdomain.conf` for `nextcloud`, `jellyfin`, `gitea` and `pingvin-share`, then restart `swag`.
 - Add Pi-hole local DNS records for your app domains.
