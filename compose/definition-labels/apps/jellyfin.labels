@@ -1,0 +1,5 @@
+minilab.service=jellyfin
+minilab.label=Jellyfin
+minilab.emoji=🪼
+minilab.category=apps
+minilab.controllable=true

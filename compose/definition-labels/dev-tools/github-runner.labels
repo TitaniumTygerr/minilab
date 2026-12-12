@@ -1,0 +1,4 @@
+minilab.service=github-runner
+minilab.label=GitHub Runner
+minilab.emoji=🐙
+minilab.category=dev-tools

@@ -1,0 +1,4 @@
+minilab.service=nextcloud
+minilab.label=Nextcloud
+minilab.emoji=📁
+minilab.category=web-apps

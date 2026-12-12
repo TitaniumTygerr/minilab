@@ -1,0 +1,5 @@
+minilab.service=project-zomboid
+minilab.label=Project Zomboid
+minilab.emoji=🧟
+minilab.category=game-servers
+minilab.controllable=true

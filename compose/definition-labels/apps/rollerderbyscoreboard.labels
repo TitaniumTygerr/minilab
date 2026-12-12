@@ -1,0 +1,5 @@
+minilab.service=rollerderbyscoreboard
+minilab.label=RD Scoreboard
+minilab.emoji=🛼
+minilab.category=apps
+minilab.controllable=true

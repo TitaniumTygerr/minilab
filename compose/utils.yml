@@ -1,50 +1,27 @@
 services:
   docker-socket-proxy:
-    image: ghcr.io/tecnativa/docker-socket-proxy:latest
+    image: wollomatic/socket-proxy:1
     container_name: docker-socket-proxy
-    environment:
-      CONTAINERS: 1
-      POST: 1
-      EXEC: 1
+    user: "65534:${DOCKER_GID:?set DOCKER_GID in .env (getent group docker | cut -d: -f3)}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64M
+    env_file: ./environments/utils/docker-socket-proxy.env
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:2375/version"]
+      test: ["CMD", "./healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 5s
     networks:
       - docker-proxy
-    labels:
-      - "minilab.service=docker-socket-proxy"
-
-  mariadb:
-    image: lscr.io/linuxserver/mariadb:latest
-    container_name: mariadb
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Europe/Paris
-      - MYSQL_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
-      - MYSQL_DATABASE=gitea
-      - MYSQL_USER=gitea
-      - MYSQL_PASSWORD=${GITEA_DB_PASSWORD}
-    volumes:
-      - /mnt/ssd/mariadb/config:/config
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "3306"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
-    networks:
-      minilab:
-        ipv4_address: 172.20.0.40
-    labels:
-      - "minilab.service=mariadb"
+    label_file: ./definition-labels/utils/docker-socket-proxy.labels
 
   backup:
     build:
@@ -52,16 +29,15 @@ services:
       dockerfile: Dockerfile
     container_name: backup
     init: true
-    environment:
-      - TZ=Europe/Paris
-      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD}
+    env_file:
+      - ./environments/common.env
+      - ./environments/utils/backup.env
     volumes:
       - /mnt/ssd:/mnt/ssd
     restart: unless-stopped
     networks:
       - minilab
-    labels:
-      - "minilab.service=backup"
+    label_file: ./definition-labels/utils/backup.labels
 
   reboot:
     build:
@@ -69,13 +45,11 @@ services:
       dockerfile: Dockerfile
     container_name: reboot
     init: true
-    environment:
-      - TZ=Europe/Paris
+    env_file: ./environments/common.env
     volumes:
       - /run/dbus:/run/dbus:ro
       - /mnt/ssd/backup-report:/mnt/ssd/backup-report:ro
       - /mnt/ssd/reboot:/mnt/ssd/reboot
     network_mode: none
     restart: unless-stopped
-    labels:
-      - "minilab.service=reboot"
+    label_file: ./definition-labels/utils/reboot.labels

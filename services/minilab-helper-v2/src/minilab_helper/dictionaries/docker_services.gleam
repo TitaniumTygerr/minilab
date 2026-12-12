@@ -93,7 +93,7 @@ pub fn services() -> List(#(ServiceName, ServiceDefinition)) {
       Vaultwarden,
       ServiceDefinition("vaultwarden", "Vaultwarden", "🔐", WebApps, False, True),
     ),
-    #(Gitea, ServiceDefinition("gitea", "Gitea", "🍵", DevTools, True, True)),
+    #(Gitea, ServiceDefinition("gitea", "Gitea", "🍵", Apps, True, True)),
     #(
       MinilabHelper,
       ServiceDefinition(
@@ -127,7 +127,10 @@ pub fn services() -> List(#(ServiceName, ServiceDefinition)) {
         True,
       ),
     ),
-    #(Mariadb, ServiceDefinition("mariadb", "MariaDB", "🦭", Utils, False, True)),
+    #(
+      Mariadb,
+      ServiceDefinition("mariadb", "MariaDB", "🦭", DevTools, False, True),
+    ),
     #(
       Wireguard,
       ServiceDefinition("wireguard", "WireGuard", "🔒", Network, False, True),

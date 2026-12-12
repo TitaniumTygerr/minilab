@@ -1,0 +1,5 @@
+minilab.service=cobblemon
+minilab.label=Cobblemon
+minilab.emoji=🎊
+minilab.category=game-servers
+minilab.controllable=true

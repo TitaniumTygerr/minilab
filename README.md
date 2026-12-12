@@ -28,6 +28,7 @@ flowchart TB
     visitor["Anyone with a<br/>Pingvin share link"]
     cf["Cloudflare<br/>quick tunnel"]
     discord["Discord"]
+    github["GitHub"]
     router["Home router<br/>forwards 51820/udp only"]
     lan["Home LAN<br/>MiniPrint, …"]
 
@@ -44,6 +45,7 @@ flowchart TB
             pingvin["Pingvin Share"]
             cloudflared["cloudflared"]
             bot["minilab-helper<br/>Discord bot"]
+            runner["GitHub Actions runner"]
         end
         subgraph proxynet["docker-proxy network · internal"]
             dsp["docker-socket-proxy"]
@@ -62,6 +64,8 @@ flowchart TB
     visitor --> cf -- "outbound tunnel" --> cloudflared --> pingvin
     bot -- "filtered Docker API" --> dsp --> host
     bot --> discord
+    runner -- "polls for jobs" --> github
+    runner -. "deploy requests<br/>no Docker access" .-> host
     bot -- "printer status" --> lan
 ```
 
@@ -106,14 +110,21 @@ Each compose file holds one category of services. Some categories are always on,
 | Category | File | Runs | Services |
 |---|---|---|---|
 | Network | [compose/network.yml](compose/network.yml) | always | WireGuard, Pi-hole, SWAG, DuckDNS (dynamic DNS), cloudflared |
-| Utils | [compose/utils.yml](compose/utils.yml) | always | MariaDB, docker-socket-proxy, backup, monthly reboot |
+| Utils | [compose/utils.yml](compose/utils.yml) | always | docker-socket-proxy, backup, monthly reboot |
 | Interface | [compose/interface.yml](compose/interface.yml) | always | minilab-helper (Discord bot) |
 | Web apps | [compose/web-apps.yml](compose/web-apps.yml) | always | Nextcloud (files), Vaultwarden (passwords), Pingvin Share (file sharing) |
-| Apps | [compose/apps.yml](compose/apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard |
+| Apps | [compose/apps.yml](compose/apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard, Gitea |
 | Game servers | [compose/game-servers.yml](compose/game-servers.yml) | on demand | Valheim, Cobblemon (Minecraft modpack), Project Zomboid |
-| Dev tools | [compose/dev-tools.yml](compose/dev-tools.yml) | on demand | Gitea, GitHub Actions runner |
+| Dev tools | [compose/dev-tools.yml](compose/dev-tools.yml) | always | MariaDB, GitHub Actions runner (deploys) |
 
 [docker-compose.yml](docker-compose.yml) defines the two networks and includes every file. `docker compose up -d` starts the always-on services. On-demand ones start from Discord with `/start`, or with `docker compose --profile <profile> up -d <service>`.
+
+The compose files only describe how each service runs. Its environment and its Docker labels sit in their own files, in one folder per category, named after the compose file:
+
+- [compose/environments/](compose/environments/): `<category>/<service>.env`, loaded with `env_file`. Secrets stay in `.env` and are referenced as `${VAR}`. [common.env](compose/environments/common.env) holds what every service shares (the time zone). A service that needs nothing else has no file of its own.
+- [compose/definition-labels/](compose/definition-labels/): `<category>/<service>.labels`, loaded with `label_file`. The `minilab.*` labels tell the monitoring which containers to follow, how to show them, and which ones can be started and stopped remotely. The `socket-proxy.allow.*` labels say which Docker API calls a container may make (see below).
+
+`label_file` needs Docker Compose 2.32 or later.
 
 ## minilab-helper, the Discord bot
 
@@ -141,7 +152,9 @@ It also sends DMs on its own:
 
 ![Nightly maintenance report: last reboot, backup time, and a check mark for each service that got a new archive; unchanged ones were skipped](docs/images/bot-backup-report.png)
 
-It talks to Docker only through `docker-socket-proxy`, on an internal network nothing else joins. Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
+It talks to Docker only through `docker-socket-proxy` ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)), on an internal network. The proxy denies everything by default. Each client gets its own allowlist of method and path regexes, set by `socket-proxy.allow.get` and `socket-proxy.allow.post` labels in its labels file. The bot may read a container's state and stats, start, stop and restart containers, and run commands only in `wireguard` (for `wg show`). It can't create, delete or build anything. The proxy runs without root, on a read-only filesystem, with no capabilities, and needs `DOCKER_GID` in `.env`. Blocked calls show up in its logs with the reason.
+
+Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
 
 The bot has unit tests (`gleam test` in `services/minilab-helper-v2/`). The Docker build runs them, so a failing test means no new image.
 
@@ -150,6 +163,7 @@ The bot has unit tests (`gleam test` in `services/minilab-helper-v2/`). The Dock
 - **Ordered startup.** [scripts/setup-boot.sh](scripts/setup-boot.sh) installs a `minilab.service` systemd unit. On boot it runs `docker compose up -d`, which respects `depends_on` and healthchecks. Without it, Docker would restart containers in random order, and a service inside WireGuard's namespace could start before WireGuard and stay broken.
 - **Updates on every boot.** Once the stack is up, [scripts/boot-update.sh](scripts/boot-update.sh) pulls every image, rebuilds the local ones, recreates the containers, and leaves on-demand services stopped but up to date.
 - **`:latest` on purpose.** Images track `:latest`, or the closest tag that moves with new releases. I'd rather roll back now and then after a bad release, or be pushed to adapt the project, than put off migrations forever.
+- **Deploys on push.** A service built from its own repo (minisbutler, soon) is redeployed on every push to its `main`. The GitHub Actions runner has no access to Docker: its workflow only writes the commit hash in `/mnt/ssd/deploy/requests/<service>`. On the host, a systemd unit installed by [scripts/setup-deploy.sh](scripts/setup-deploy.sh) sees it, and [scripts/deploy.sh](scripts/deploy.sh) fetches that commit in the host's own clone of the repo, rebuilds the image and recreates that one service. The workflow then reads the result and the build log in `/mnt/ssd/deploy/results`, mounted read-only. The deploy script runs as root, so it accepts nothing from the runner but a hash, and only for a commit on `main`.
 - **Nightly backups at 4:00.** The [backup](services/backup/backup.sh) container archives each service's data and dumps MariaDB. It skips archives identical to the previous one and keeps the last 5 per service (1 for Nextcloud data). Backups go to `/mnt/ssd/backups`.
 - **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, then reboots the Pi through the host's D-Bus. The boot then applies updates.
 
@@ -173,6 +187,7 @@ Run these on the Pi, from the repo:
 4. `cp .env.example .env` and fill it in.
 5. `docker compose up -d mariadb`, then `./scripts/setup-databases.sh` to create the app databases.
 6. `sudo ./scripts/setup-boot.sh`: installs `minilab.service` and starts the stack.
+7. For each service deployed from its own repo: `sudo ./scripts/setup-deploy.sh <service> <git-url>`, before adding the service to compose. The runner registers on the repo set in `GITHUB_RUNNER_REPO_URL`.
 
 Then, outside the repo:
 
@@ -200,7 +215,6 @@ The rule I follow: logic lives in the repo, personal values live in `.env` or on
 
 ## Known limitations
 
-- **The GitHub Actions runner is down,** and it still mounts the host's Docker socket directly, which gives a CI job root-level access to the Pi. Both are on the short-term list.
 - **`/shutdown` is unreliable.**
 - **Backups live on the same SSD as the data.** They protect against mistakes and bad updates, not against a dead disk. There's no off-machine copy yet.
 - **After a power cut,** Docker restarts the containers that were running in random order, before `minilab.service` can start things properly. The `up -d` that follows repairs what failed.
@@ -210,7 +224,6 @@ The rule I follow: logic lives in the repo, personal values live in `.env` or on
 
 **Short term**
 - Fix the `/shutdown` command.
-- Fix the GitHub Actions runner.
 - Add monitoring tools: Uptime Kuma and Dockge.
 
 **Medium term**

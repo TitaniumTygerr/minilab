@@ -1,0 +1,5 @@
+minilab.service=valheim
+minilab.label=Valheim
+minilab.emoji=🌲
+minilab.category=game-servers
+minilab.controllable=true

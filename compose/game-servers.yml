@@ -5,14 +5,9 @@ services:
     profiles: [game-servers]
     cap_add:
       - sys_nice
-    environment:
-      - SERVER_NAME=${VALHEIM_SERVER_NAME}
-      - WORLD_NAME=${VALHEIM_WORLD_NAME}
-      - SERVER_PASSWORD=${VALHEIM_PASSWORD}
-      - SERVER_PUBLIC=0
-      - UPDATE=enabled
-      - SAVE_INTERVAL=1800
-      - TZ=Europe/Paris
+    env_file:
+      - ./environments/common.env
+      - ./environments/game-servers/valheim.env
     volumes:
       - /mnt/ssd/valheim:/root/.config/unity3d/IronGate/Valheim
       - /mnt/ssd/valheim/backups:/data/backups
@@ -29,8 +24,7 @@ services:
     depends_on:
       wireguard:
         condition: service_healthy
-    labels:
-      - "minilab.service=valheim"
+    label_file: ./definition-labels/game-servers/valheim.labels
 
   cobblemon:
     image: itzg/minecraft-server:java21
@@ -38,23 +32,9 @@ services:
     profiles: [game-servers]
     tty: true
     stdin_open: true
-    environment:
-      - UID=1000
-      - GID=1000
-      - EULA=TRUE
-      - TZ=Europe/Paris
-      - TYPE=FABRIC
-      - MOD_PLATFORM=MODRINTH
-      - MODRINTH_MODPACK=cobblemon-fabric
-      - MODRINTH_LOADER=fabric
-      - INIT_MEMORY=2G
-      - MAX_MEMORY=5G
-      - DIFFICULTY=normal
-      - MOTD=${COBBLEMON_MOTD}
-      - MAX_PLAYERS=3
-      - PVP=FALSE
-      - SERVER_NAME=${COBBLEMON_SERVER_NAME}
-      - SPAWN_MONSTERS=false
+    env_file:
+      - ./environments/common.env
+      - ./environments/game-servers/cobblemon.env
     volumes:
       - /mnt/ssd/cobblemon:/data
     restart: unless-stopped
@@ -68,16 +48,15 @@ services:
     depends_on:
       wireguard:
         condition: service_healthy
-    labels:
-      - "minilab.service=cobblemon"
+    label_file: ./definition-labels/game-servers/cobblemon.labels
 
   project-zomboid:
     image: ghcr.io/joyfui/project-zomboid-server-docker-arm64:latest
     container_name: project-zomboid
     profiles: [game-servers]
-    environment:
-      - TZ=Europe/Paris
-      - SERVERNAME=${ZOMBOID_SERVER_NAME}
+    env_file:
+      - ./environments/common.env
+      - ./environments/game-servers/project-zomboid.env
     volumes:
       - /mnt/ssd/zomboid/data:/home/steam/Zomboid
       - /mnt/ssd/zomboid/workshop:/home/steam/pzserver/steamapps/workshop
@@ -92,5 +71,4 @@ services:
     depends_on:
       wireguard:
         condition: service_healthy
-    labels:
-      - "minilab.service=project-zomboid"
+    label_file: ./definition-labels/game-servers/project-zomboid.labels

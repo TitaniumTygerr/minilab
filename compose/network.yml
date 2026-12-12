@@ -3,30 +3,20 @@ services:
     image: lscr.io/linuxserver/duckdns:latest
     container_name: duckdns
     network_mode: host
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Europe/Paris
-      - SUBDOMAINS=${DUCKDNS_SUBDOMAIN}
-      - TOKEN=${DUCKDNS_TOKEN}
-      - UPDATE_IP=ipv4
-      - LOG_FILE=false
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/duckdns.env
     volumes:
       - /mnt/ssd/duckdns/config:/config
     restart: unless-stopped
-    labels:
-      - "minilab.service=duckdns"
+    label_file: ./definition-labels/network/duckdns.labels
 
   pihole:
     image: pihole/pihole:latest
     container_name: pihole
-    environment:
-      - TZ=Europe/Paris
-      - WEBPASSWORD=${PIHOLE_PASSWORD}
-      - PIHOLE_DNS_=1.1.1.1;1.0.0.1
-      - DNSSEC=true
-      - DNSMASQ_LISTENING=all
-      - VIRTUAL_HOST=pihole.minilab
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/pihole.env
     volumes:
       - /mnt/ssd/pihole/etc:/etc/pihole
       - /mnt/ssd/pihole/dnsmasq:/etc/dnsmasq.d
@@ -42,28 +32,16 @@ services:
     networks:
       minilab:
         ipv4_address: 172.20.0.3
-    labels:
-      - "minilab.service=pihole"
+    label_file: ./definition-labels/network/pihole.labels
 
   wireguard:
     image: lscr.io/linuxserver/wireguard:latest
     container_name: wireguard
     cap_add:
       - NET_ADMIN
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Europe/Paris
-      - SERVERURL=${WG_SERVER_URL}
-      - SERVERPORT=51820
-      - PEERS=${WG_PEERS}
-      - PEERDNS=172.20.0.3
-      - USE_COREDNS=false
-      - INTERNAL_SUBNET=10.13.13.0
-      - ALLOWEDIPS=0.0.0.0/0
-      - PERSISTENTKEEPALIVE_PEERS=all
-      - LOG_CONFS=true
-      - WG_ADMIN_PEERS=${WG_ADMIN_PEERS}
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/wireguard.env
     dns:
       - 172.20.0.3
     volumes:
@@ -89,33 +67,25 @@ services:
         condition: service_healthy
       duckdns:
         condition: service_started
-    labels:
-      - "minilab.service=wireguard"
+    label_file: ./definition-labels/network/wireguard.labels
 
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared
     command: tunnel --no-autoupdate --metrics 0.0.0.0:20241 --url http://pingvin-share:3001
-    environment:
-      - TZ=Europe/Paris
+    env_file: ./environments/common.env
     restart: unless-stopped
     networks:
       minilab:
         ipv4_address: 172.20.0.11
-    labels:
-      - "minilab.service=cloudflared"
+    label_file: ./definition-labels/network/cloudflared.labels
 
   swag:
     image: lscr.io/linuxserver/swag:latest
     container_name: swag
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Europe/Paris
-      - URL=${DUCKDNS_SUBDOMAIN}.duckdns.org
-      - SUBDOMAINS=wildcard
-      - VALIDATION=duckdns
-      - DUCKDNSTOKEN=${DUCKDNS_TOKEN}
+    env_file:
+      - ./environments/common.env
+      - ./environments/network/swag.env
     volumes:
       - /mnt/ssd/swag/config:/config
       - ../services/swag/pihole.subdomain.conf:/config/nginx/proxy-confs/pihole.subdomain.conf:ro
@@ -132,5 +102,4 @@ services:
     depends_on:
       wireguard:
         condition: service_healthy
-    labels:
-      - "minilab.service=swag"
+    label_file: ./definition-labels/network/swag.labels

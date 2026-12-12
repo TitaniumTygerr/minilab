@@ -1,0 +1,4 @@
+minilab.service=vaultwarden
+minilab.label=Vaultwarden
+minilab.emoji=🔐
+minilab.category=web-apps

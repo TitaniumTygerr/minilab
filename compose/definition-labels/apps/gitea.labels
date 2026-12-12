@@ -1,0 +1,5 @@
+minilab.service=gitea
+minilab.label=Gitea
+minilab.emoji=🍵
+minilab.category=apps
+minilab.controllable=true

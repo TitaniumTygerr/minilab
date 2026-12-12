@@ -2,10 +2,9 @@ services:
   nextcloud:
     image: lscr.io/linuxserver/nextcloud:latest
     container_name: nextcloud
-    environment:
-      - PUID=1000
-      - PGID=1000
-      - TZ=Europe/Paris
+    env_file:
+      - ./environments/common.env
+      - ./environments/web-apps/nextcloud.env
     volumes:
       - /mnt/ssd/nextcloud/config:/config
       - /mnt/ssd/nextcloud/data:/data
@@ -22,18 +21,14 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
-    labels:
-      - "minilab.service=nextcloud"
+    label_file: ./definition-labels/web-apps/nextcloud.labels
 
   vaultwarden:
     image: vaultwarden/server:latest
     container_name: vaultwarden
-    environment:
-      - TZ=Europe/Paris
-      - DOMAIN=https://vaultwarden.${DUCKDNS_SUBDOMAIN}.duckdns.org
-      - DATABASE_URL=mysql://vaultwarden:${VAULTWARDEN_DB_PASSWORD}@mariadb:3306/vaultwarden
-      - SIGNUPS_ALLOWED=false
-      - ADMIN_TOKEN=${VAULTWARDEN_ADMIN_TOKEN}
+    env_file:
+      - ./environments/common.env
+      - ./environments/web-apps/vaultwarden.env
     volumes:
       - /mnt/ssd/vaultwarden/data:/data
     restart: unless-stopped
@@ -42,16 +37,15 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
-    labels:
-      - "minilab.service=vaultwarden"
+    label_file: ./definition-labels/web-apps/vaultwarden.labels
 
   pingvin-share:
     image: smp46/pingvin-share-x:latest
     container_name: pingvin-share
     command: ["sh", "/minilab/entrypoint.sh"]
-    environment:
-      - TZ=Europe/Paris
-      - CONFIG_FILE=/tmp/config.yaml
+    env_file:
+      - ./environments/common.env
+      - ./environments/web-apps/pingvin-share.env
     volumes:
       - /mnt/ssd/pingvin/data:/opt/app/backend/data
       - /mnt/ssd/pingvin/images:/opt/app/frontend/public/img
@@ -70,5 +64,4 @@ services:
       cloudflared:
         condition: service_started
         restart: true
-    labels:
-      - "minilab.service=pingvin-share"
+    label_file: ./definition-labels/web-apps/pingvin-share.labels

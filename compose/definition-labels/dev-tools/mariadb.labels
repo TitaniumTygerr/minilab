@@ -1,0 +1,4 @@
+minilab.service=mariadb
+minilab.label=MariaDB
+minilab.emoji=🦭
+minilab.category=dev-tools
