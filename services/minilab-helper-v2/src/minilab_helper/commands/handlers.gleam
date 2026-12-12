@@ -258,7 +258,7 @@ pub fn handle_stop(
                 <> definition.label
                 <> "** peut impacter les autres services.",
               )
-                |> message.set_ephemeral(True),
+                |> message.ephemeral,
             )
           Nil
         }
@@ -366,7 +366,7 @@ fn get_service_option(
   case pkt.data {
     ApplicationCommand(options: option.Some(options), ..) ->
       case list.find(options, fn(opt) { opt.name == "service" }) {
-        Ok(InteractionOption(value: StringValue(raw), ..)) ->
+        Ok(InteractionOption(value: option.Some(StringValue(raw)), ..)) ->
           service_name_from_string(raw)
         _ -> Error(Nil)
       }

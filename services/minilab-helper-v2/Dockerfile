@@ -1,7 +1,7 @@
 # ── Build stage ────────────────────────────────────────────────────────────────
 FROM ghcr.io/gleam-lang/gleam:v1.18.1-erlang-alpine AS builder
 WORKDIR /app
-# discord_gleam is a git dependency (fork pending an upstream PR)
+# discord_gleam is a git dependency: fork branch combining two PRs pending upstream
 RUN apk add --no-cache git
 COPY gleam.toml manifest.toml ./
 RUN gleam deps download

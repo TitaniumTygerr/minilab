@@ -1,5 +1,5 @@
 import discord_gleam/types/slash_command.{
-  type SlashCommand, CommandOption, SlashCommand, StringOption,
+  type SlashCommand, CommandOption, SlashCommand, StringChoice, StringOption,
 }
 import gleam/list
 import minilab_helper/dictionaries/docker_services
@@ -25,9 +25,11 @@ fn service_option(description: String) -> slash_command.CommandOption {
     description: description,
     type_: StringOption,
     required: True,
+    options: [],
     choices: docker_services.to_discord_choices(
       docker_services.controllable_services(),
-    ),
+    )
+      |> list.map(fn(choice) { StringChoice(name: choice.0, value: choice.1) }),
   )
 }
 
