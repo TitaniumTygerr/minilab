@@ -26,3 +26,37 @@ services:
       wireguard:
         condition: service_healthy
     label_file: ./definition-labels/interface/minilab-helper-v2.labels
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:2-slim-rootless
+    container_name: uptime-kuma
+    env_file:
+      - ./environments/common.env
+      - ./environments/interface/uptime-kuma.env
+    volumes:
+      - /mnt/ssd/uptime-kuma/data:/app/data
+    restart: unless-stopped
+    dns:
+      - 172.20.0.3
+    networks:
+      - minilab
+      - docker-proxy
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    label_file: ./definition-labels/interface/uptime-kuma.labels
+
+  dockge:
+    image: louislam/dockge:1
+    container_name: dockge
+    env_file:
+      - ./environments/common.env
+      - ./environments/interface/dockge.env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/ssd/dockge/data:/app/data
+      - /mnt/ssd/dockge/stacks:/mnt/ssd/dockge/stacks
+    restart: unless-stopped
+    networks:
+      - minilab
+    label_file: ./definition-labels/interface/dockge.labels

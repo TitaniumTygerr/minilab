@@ -5,8 +5,8 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
 import minilab_helper/commons.{format_date_fr}
-import minilab_helper/miniprint.{
-  type KlippyState, type MiniPrintOverview, KlippyError, Ready, Shutdown,
+import minilab_helper/minicraft.{
+  type KlippyState, type MiniCraftOverview, KlippyError, Ready, Shutdown,
   Startup,
 }
 import minilab_helper/wireguard.{type ConnectedPeer, type PeerInfo}
@@ -48,24 +48,24 @@ pub fn build_vpn_embed(peers: List(ConnectedPeer)) -> embed.Embed {
   }
 }
 
-// ── /miniprint ───────────────────────────────────────────────────────────
+// ── /minicraft ───────────────────────────────────────────────────────────
 
-const miniprint_title = "🖨️ MiniPrint — Statut & Ressources"
+const minicraft_title = "🖨️ MiniCraft — Statut & Ressources"
 
-pub fn build_miniprint_embed(
-  overview: MiniPrintOverview,
+pub fn build_minicraft_embed(
+  overview: MiniCraftOverview,
   peer: Option(PeerInfo),
 ) -> embed.Embed {
   case overview.reachable {
     False ->
       embed.new(
-        title: miniprint_title,
-        description: "❌ MiniPrint est injoignable (VPN down, ou Pi éteint).",
+        title: minicraft_title,
+        description: "❌ MiniCraft est injoignable (VPN down, ou Pi éteint).",
         color: color_grey,
       )
       |> embed.add_field(
         name: "🔒 VPN",
-        value: miniprint_peer_line(peer),
+        value: minicraft_peer_line(peer),
         inline: False,
       )
 
@@ -117,7 +117,7 @@ pub fn build_miniprint_embed(
 
       let base =
         embed.new(
-          title: miniprint_title,
+          title: minicraft_title,
           description: "🌡️ Température : "
             <> temp_str
             <> "\n🖥️ CPU : "
@@ -182,7 +182,7 @@ pub fn build_miniprint_embed(
       )
       |> embed.add_field(
         name: "🔒 VPN",
-        value: miniprint_peer_line(peer),
+        value: minicraft_peer_line(peer),
         inline: False,
       )
     }
@@ -199,7 +199,7 @@ fn klippy_state_label(state: Option(KlippyState)) -> String {
   }
 }
 
-fn miniprint_peer_line(peer: Option(PeerInfo)) -> String {
+fn minicraft_peer_line(peer: Option(PeerInfo)) -> String {
   case peer {
     None -> "❓ Peer non trouvé dans WG_PEERS"
     Some(p) -> {

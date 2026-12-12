@@ -7,7 +7,6 @@ import discord_gleam/ws/packets/interaction_create.{
   type InteractionCreatePacketData, ApplicationCommand, InteractionOption,
   StringValue,
 }
-import gleam/erlang/charlist
 import gleam/erlang/process
 import gleam/list
 import gleam/option
@@ -15,11 +14,11 @@ import logging
 import minilab_helper/commands/embed_views
 import minilab_helper/commands/views
 import minilab_helper/dictionaries/docker_services.{
-  type ServiceName, all_services, get_service, service_name_from_string,
+  type ServiceName, get_service, service_name_from_string,
 }
 import minilab_helper/dictionaries/service_categories.{Network}
 import minilab_helper/docker
-import minilab_helper/miniprint
+import minilab_helper/minicraft
 import minilab_helper/monitoring
 import minilab_helper/wireguard.{type WireGuardState}
 
@@ -71,23 +70,23 @@ pub fn handle_vpn(
   Nil
 }
 
-// ── /miniprint ───────────────────────────────────────────────────────────
+// ── /minicraft ───────────────────────────────────────────────────────────
 
-const miniprint_peer_name = "MiniPrint"
+const minicraft_peer_name = "MiniCraft"
 
-pub fn handle_miniprint(
+pub fn handle_minicraft(
   wireguard_state: booklet.Booklet(WireGuardState),
   pkt: InteractionCreatePacketData,
 ) -> Nil {
   let _ = interaction.defer_response(pkt, ephemeral: True)
 
-  let overview = miniprint.get_overview()
+  let overview = minicraft.get_overview()
   let peer =
     wireguard.get_all_peers(wireguard_state)
-    |> list.find(fn(p) { p.name == miniprint_peer_name })
+    |> list.find(fn(p) { p.name == minicraft_peer_name })
     |> option.from_result
 
-  let embed = embed_views.build_miniprint_embed(overview, peer)
+  let embed = embed_views.build_minicraft_embed(overview, peer)
 
   let _ =
     interaction.edit_response(
@@ -111,16 +110,16 @@ pub fn handle_overview(
     process.send(status_subj, views.build_overview_message(client))
   })
 
-  let miniprint_subj = process.new_subject()
+  let minicraft_subj = process.new_subject()
   process.spawn_unlinked(fn() {
-    let overview = miniprint.get_overview()
+    let overview = minicraft.get_overview()
     let peer =
       wireguard.get_all_peers(wireguard_state)
-      |> list.find(fn(p) { p.name == miniprint_peer_name })
+      |> list.find(fn(p) { p.name == minicraft_peer_name })
       |> option.from_result
     process.send(
-      miniprint_subj,
-      embed_views.build_miniprint_embed(overview, peer),
+      minicraft_subj,
+      embed_views.build_minicraft_embed(overview, peer),
     )
   })
 
@@ -129,7 +128,7 @@ pub fn handle_overview(
     |> embed_views.build_overview_vpn_embed()
 
   let status_result = process.receive(status_subj, within: 20_000)
-  let miniprint_embed_result = process.receive(miniprint_subj, within: 20_000)
+  let minicraft_embed_result = process.receive(minicraft_subj, within: 20_000)
 
   case status_result {
     Error(Nil) -> {
@@ -152,12 +151,12 @@ pub fn handle_overview(
         message.new(content)
         |> message.add_embed(vpn_embed)
 
-      let reply = case miniprint_embed_result {
-        Ok(miniprint_embed) -> message.add_embed(reply, miniprint_embed)
+      let reply = case minicraft_embed_result {
+        Ok(minicraft_embed) -> message.add_embed(reply, minicraft_embed)
         Error(Nil) -> {
           logging.log(
             logging.Error,
-            "[Overview] Timeout en attendant l'embed MiniPrint, envoi sans",
+            "[Overview] Timeout en attendant l'embed MiniCraft, envoi sans",
           )
           reply
         }
@@ -358,49 +357,6 @@ pub fn handle_restart(
     }
   }
 }
-
-// ── /shutdown ────────────────────────────────────────────────────────────
-
-pub fn handle_shutdown(
-  client: docker.Client,
-  bot: bot.Bot,
-  owner_id: Snowflake(snowflake.User),
-  pkt: InteractionCreatePacketData,
-) -> Nil {
-  let _ = interaction.defer_response(pkt, ephemeral: True)
-
-  let _ =
-    interaction.edit_response(
-      pkt,
-      message: message.new(
-        "⚠️ **Extinction du Raspberry Pi dans 10 secondes…**\n"
-        <> "Tous les services sont arrêtés proprement avant l'extinction.",
-      ),
-    )
-
-  monitoring.dm(
-    bot,
-    owner_id,
-    "🔴 **SHUTDOWN du Raspberry Pi déclenché via Discord.**\n"
-      <> "Arrêt propre de tous les services puis extinction dans 10 secondes.",
-  )
-
-  list.each(all_services(), fn(service) {
-    let _ = docker.stop_service(client, service)
-    Nil
-  })
-
-  process.spawn_unlinked(fn() {
-    process.sleep(10_000)
-    os_cmd(charlist.from_string("sudo shutdown -h now"))
-    Nil
-  })
-
-  Nil
-}
-
-@external(erlang, "os", "cmd")
-fn os_cmd(command: charlist.Charlist) -> charlist.Charlist
 
 // ── Command options ──────────────────────────────────────────────────────
 

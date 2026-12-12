@@ -8,7 +8,7 @@ A raw, private-by-default homelab base for a Raspberry Pi 4 B. Everything runs i
 - **Sized for a Raspberry Pi 4 B (8 GB).** The OS runs from the SD card, all data lives on a USB SSD mounted at `/mnt/ssd`. Images were chosen for arm64.
 - **Private by design.** One UDP port is open to the internet: WireGuard. Web apps, game servers, DNS and admin access all go through the tunnel. There is one deliberate exception, [described below](#the-one-exception-pingvin-share).
 - **Monitored from Discord.** [minilab-helper](#minilab-helper-the-discord-bot) reports crashes, VPN connections and backups by DM, and lets me start or stop services from my phone.
-- **One piece of a bigger whole.** MiniLab belongs to MiniHub, my personal set of small machines: a 3D-printer server (MiniPrint, running MainsailOS), a NAS to come, and more over time. MiniLab is the one that hosts services, and the bot already watches MiniPrint too.
+- **One piece of a bigger whole.** MiniLab belongs to MiniHub, my personal set of small machines: a 3D-printer server (MiniCraft, running MainsailOS), soon a network gateway (MiniGate, see the [Roadmap](#roadmap)), and more over time. MiniLab is the one that hosts services, and the bot already watches MiniCraft too.
 
 The project is maintained. Questions are welcome in [GitHub issues](https://github.com/TitaniumTygerr/minilab/issues).
 
@@ -30,7 +30,7 @@ flowchart TB
     discord["Discord"]
     github["GitHub"]
     router["Home router<br/>forwards 51820/udp only"]
-    lan["Home LAN<br/>MiniPrint, …"]
+    lan["Home LAN<br/>MiniCraft, …"]
 
     subgraph pi["Raspberry Pi 4 B · UFW denies everything but 51820/udp"]
         subgraph wgns["WireGuard network namespace"]
@@ -45,6 +45,8 @@ flowchart TB
             pingvin["Pingvin Share"]
             cloudflared["cloudflared"]
             bot["minilab-helper<br/>Discord bot"]
+            kuma["Uptime Kuma"]
+            dockge["Dockge"]
             runner["GitHub Actions runner"]
         end
         subgraph proxynet["docker-proxy network · internal"]
@@ -55,6 +57,8 @@ flowchart TB
 
     peers -- "WireGuard · 51820/udp" --> router --> wg
     wg --> swag --> apps
+    swag --> kuma
+    swag -. "admins only" .-> dockge
     wg --> games
     wg -- "DNS" --> pihole
     wg -. "admins only" .-> mariadb
@@ -63,6 +67,8 @@ flowchart TB
     apps --> mariadb
     visitor --> cf -- "outbound tunnel" --> cloudflared --> pingvin
     bot -- "filtered Docker API" --> dsp --> host
+    kuma -- "read-only Docker API" --> dsp
+    dockge -- "raw Docker socket" --> host
     bot --> discord
     runner -- "polls for jobs" --> github
     runner -. "deploy requests<br/>no Docker access" .-> host
@@ -91,9 +97,9 @@ WireGuard peers come in two kinds. [services/wireguard/firewall.sh](services/wir
 | Game servers | ✅ | ✅ |
 | Pi-hole DNS and internet through the tunnel | ✅ | ✅ |
 | Gitea over SSH (port 2222) | ✅ | ✅ |
-| Pi-hole admin UI, Vaultwarden admin page | ❌ | ✅ |
+| Pi-hole admin UI, Vaultwarden admin page, Dockge | ❌ | ✅ |
 | Host SSH, MariaDB | ❌ | ✅ |
-| Home LAN (MiniPrint, …) | ❌ | ✅ |
+| Home LAN (MiniCraft, …) | ❌ | ✅ |
 
 Guests still need an account in each app: sign-ups are disabled in Nextcloud, Vaultwarden and Gitea.
 
@@ -111,7 +117,7 @@ Each compose file holds one category of services. Some categories are always on,
 |---|---|---|---|
 | Network | [compose/network.yml](compose/network.yml) | always | WireGuard, Pi-hole, SWAG, DuckDNS (dynamic DNS), cloudflared |
 | Utils | [compose/utils.yml](compose/utils.yml) | always | docker-socket-proxy, backup, monthly reboot |
-| Interface | [compose/interface.yml](compose/interface.yml) | always | minilab-helper (Discord bot) |
+| Interface | [compose/interface.yml](compose/interface.yml) | always | minilab-helper (Discord bot), Uptime Kuma (uptime checks), Dockge (stack manager) |
 | Web apps | [compose/web-apps.yml](compose/web-apps.yml) | always | Nextcloud (files), Vaultwarden (passwords), Pingvin Share (file sharing) |
 | Apps | [compose/apps.yml](compose/apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard, Gitea |
 | Game servers | [compose/game-servers.yml](compose/game-servers.yml) | on demand | Valheim, Cobblemon (Minecraft modpack), Project Zomboid |
@@ -137,8 +143,7 @@ The bot lives in [services/minilab-helper-v2/](services/minilab-helper-v2/). It'
 | `/resources` | CPU, RAM, temperature, SD and SSD usage of the Pi |
 | `/start`, `/stop`, `/restart` | Control the on-demand services (games, apps, Gitea) |
 | `/vpn` | Connected WireGuard peers |
-| `/miniprint` | State of the 3D-printer server: Klipper, Mainsail, webcam, CPU and storage |
-| `/shutdown` | Stop every service and power off the Pi (unreliable for now, see [Known limitations](#known-limitations)) |
+| `/minicraft` | State of the 3D-printer server: Klipper, Mainsail, webcam, CPU and storage |
 
 ![/overview in Discord: Pi temperature, CPU, RAM and disk usage, then services grouped by category with their health and resource usage](docs/images/bot-overview.png)
 
@@ -158,12 +163,18 @@ Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
 
 The bot has unit tests (`gleam test` in `services/minilab-helper-v2/`). The Docker build runs them, so a failing test means no new image.
 
+## Uptime Kuma and Dockge
+
+[Uptime Kuma](https://github.com/louislam/uptime-kuma) checks that each service answers and keeps its uptime history. Its data lives in MariaDB, so the nightly dump covers it. Its Docker monitors go through `docker-socket-proxy` (Docker host `http://docker-socket-proxy:2375` in its settings), which only lets it list containers and read their state. SWAG serves it with its bundled conf: every peer can reach it, the dashboard needs an account, and status pages can be shown to guests.
+
+[Dockge](https://github.com/louislam/dockge) manages Compose stacks from the browser. It only manages its own, in `/mnt/ssd/dockge/stacks`: the minilab stack stays in this repo, run by `minilab.service`. Dockge creates containers, so it gets the raw Docker socket, which makes it root on the Pi. That's why SWAG only lets admin peers reach it ([services/swag/dockge.subdomain.conf](services/swag/dockge.subdomain.conf)), on top of its own login.
+
 ## Automation
 
 - **Ordered startup.** [scripts/setup-boot.sh](scripts/setup-boot.sh) installs a `minilab.service` systemd unit. On boot it runs `docker compose up -d`, which respects `depends_on` and healthchecks. Without it, Docker would restart containers in random order, and a service inside WireGuard's namespace could start before WireGuard and stay broken.
 - **Updates on every boot.** Once the stack is up, [scripts/boot-update.sh](scripts/boot-update.sh) pulls every image, rebuilds the local ones, recreates the containers, and leaves on-demand services stopped but up to date.
 - **`:latest` on purpose.** Images track `:latest`, or the closest tag that moves with new releases. I'd rather roll back now and then after a bad release, or be pushed to adapt the project, than put off migrations forever.
-- **Deploys on push.** A service built from its own repo (minisbutler, soon) is redeployed on every push to its `main`. The GitHub Actions runner has no access to Docker: its workflow only writes the commit hash in `/mnt/ssd/deploy/requests/<service>`. On the host, a systemd unit installed by [scripts/setup-deploy.sh](scripts/setup-deploy.sh) sees it, and [scripts/deploy.sh](scripts/deploy.sh) fetches that commit in the host's own clone of the repo, rebuilds the image and recreates that one service. The workflow then reads the result and the build log in `/mnt/ssd/deploy/results`, mounted read-only. The deploy script runs as root, so it accepts nothing from the runner but a hash, and only for a commit on `main`.
+- **Deploys on push.** A service built from its own repo (MinisButler, soon) is redeployed on every push to its `main`. The GitHub Actions runner has no access to Docker: its workflow only writes the commit hash in `/mnt/ssd/deploy/requests/<service>`. On the host, a systemd unit installed by [scripts/setup-deploy.sh](scripts/setup-deploy.sh) sees it, and [scripts/deploy.sh](scripts/deploy.sh) fetches that commit in the host's own clone of the repo, rebuilds the image and recreates that one service. The workflow then reads the result and the build log in `/mnt/ssd/deploy/results`, mounted read-only. The deploy script runs as root, so it accepts nothing from the runner but a hash, and only for a commit on `main`.
 - **Nightly backups at 4:00.** The [backup](services/backup/backup.sh) container archives each service's data and dumps MariaDB. It skips archives identical to the previous one and keeps the last 5 per service (1 for Nextcloud data). Backups go to `/mnt/ssd/backups`.
 - **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, then reboots the Pi through the host's D-Bus. The boot then applies updates.
 
@@ -194,8 +205,9 @@ Then, outside the repo:
 - Forward `51820/udp` on the router to the Pi.
 - Make WireGuard's `PostUp` and `PostDown` call `sh /minilab/firewall.sh up %i` and `sh /minilab/firewall.sh down %i`, in both `/mnt/ssd/wireguard/config/templates/server.conf` (used whenever the image regenerates the config, for example when `WG_PEERS` changes) and `/mnt/ssd/wireguard/config/wg_confs/wg0.conf` (used at each start). Then run `docker exec wireguard sh /minilab/firewall.sh up wg0`: restarting `wireguard` would cut off the containers that share its network. Until these rules are in place, `wireguard` stays unhealthy.
 - Create `/mnt/ssd/swag/config/nginx/admin-peers.conf` with one `allow <admin peer IP>;` line per admin peer.
-- Enable SWAG's bundled proxy confs for the apps that don't have one in [services/swag/](services/swag/): in `/mnt/ssd/swag/config/nginx/proxy-confs/`, copy `<app>.subdomain.conf.sample` to `<app>.subdomain.conf` for `nextcloud`, `jellyfin`, `gitea` and `pingvin-share`, then restart `swag`.
+- Enable SWAG's bundled proxy confs for the apps that don't have one in [services/swag/](services/swag/): in `/mnt/ssd/swag/config/nginx/proxy-confs/`, copy `<app>.subdomain.conf.sample` to `<app>.subdomain.conf` for `nextcloud`, `jellyfin`, `gitea`, `pingvin-share` and `uptime-kuma`, then restart `swag`.
 - Add Pi-hole local DNS records for your app domains.
+- Open Uptime Kuma and Dockge as soon as they're up and create their admin account: until then, the first visitor gets it.
 - Hand out peer configs: WireGuard generates them in `/mnt/ssd/wireguard/config/peer_<name>/`, QR code included.
 
 ### Adapting it
@@ -209,13 +221,12 @@ Values that are specific to my setup and worth checking:
 - arm64-specific images for Valheim and Project Zomboid, and Cobblemon's memory limits.
 - The bot's service list is hardcoded in [docker_services.gleam](services/minilab-helper-v2/src/minilab_helper/dictionaries/docker_services.gleam). A new service needs an entry there to show up.
 - A new web app needs a SWAG proxy conf. If SWAG ships one that works as-is, enable it on the SSD. If it needs changes or doesn't exist, write it in [services/swag/](services/swag/) and mount it in the compose file. Either way, add its name to Pi-hole.
-- The MiniPrint host (`mini.print`) is hardcoded in [miniprint.gleam](services/minilab-helper-v2/src/minilab_helper/miniprint.gleam).
+- The MiniCraft host (`mini.craft`) is hardcoded in [minicraft.gleam](services/minilab-helper-v2/src/minilab_helper/minicraft.gleam).
 
 The rule I follow: logic lives in the repo, personal values live in `.env` or on the SSD.
 
 ## Known limitations
 
-- **`/shutdown` is unreliable.**
 - **Backups live on the same SSD as the data.** They protect against mistakes and bad updates, not against a dead disk. There's no off-machine copy yet.
 - **After a power cut,** Docker restarts the containers that were running in random order, before `minilab.service` can start things properly. The `up -d` that follows repairs what failed.
 - **Valheim is an x86 server running under emulation,** and steamcmd updates are unreliable there.
@@ -223,11 +234,10 @@ The rule I follow: logic lives in the repo, personal values live in `.env` or on
 ## Roadmap
 
 **Short term**
-- Fix the `/shutdown` command.
-- Add monitoring tools: Uptime Kuma and Dockge.
+- Replace minilab-helper with **MinisButler**: a single app that runs the Discord bot and a web dashboard, keeps 30 days of metrics, and is redeployed on every push.
 
 **Medium term**
-- Open the bot to VPN guests, limited to what concerns them: DMs about their own VPN connections, commands to see which apps and games are up.
+- Open MinisButler to VPN guests, limited to what concerns them: DMs about their own VPN connections, commands to see which apps and games are up.
 
 **Long term**
 - **MiniLab v2** moves the services to a Raspberry Pi 5 or an x86 equivalent, with more power and much more storage.

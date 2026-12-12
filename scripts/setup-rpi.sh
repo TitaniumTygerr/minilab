@@ -48,14 +48,6 @@ else
 fi
 usermod -aG docker "$MINILAB_USER"
 
-# sudo limited to shutdown
-if [ ! -f /etc/sudoers.d/minilab-shutdown ]; then
-  echo "$MINILAB_USER ALL=(ALL) NOPASSWD: /sbin/shutdown" \
-    > /etc/sudoers.d/minilab-shutdown
-  chmod 0440 /etc/sudoers.d/minilab-shutdown
-  echo "Shutdown permission granted to $MINILAB_USER."
-fi
-
 echo ""
 echo "=== 5. Configuring the UFW firewall ==="
 ufw --force reset

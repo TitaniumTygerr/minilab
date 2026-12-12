@@ -65,9 +65,8 @@ fn dispatch(
     "start" -> handlers.handle_start(client, bot, owner_id, pkt)
     "stop" -> handlers.handle_stop(client, bot, owner_id, pkt)
     "restart" -> handlers.handle_restart(client, bot, owner_id, pkt)
-    "shutdown" -> handlers.handle_shutdown(client, bot, owner_id, pkt)
     "vpn" -> handlers.handle_vpn(wireguard_state, pkt)
-    "miniprint" -> handlers.handle_miniprint(wireguard_state, pkt)
+    "minicraft" -> handlers.handle_minicraft(wireguard_state, pkt)
     "overview" -> handlers.handle_overview(client, wireguard_state, pkt)
     _ -> Nil
   }

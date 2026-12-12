@@ -12,9 +12,8 @@ pub type CommandName {
   Start
   Stop
   Restart
-  Shutdown
   Vpn
-  MiniPrint
+  MiniCraft
   Overview
 }
 
@@ -71,14 +70,6 @@ pub fn command_definitions() -> List(#(CommandName, SlashCommand)) {
       ),
     ),
     #(
-      Shutdown,
-      SlashCommand(
-        name: "shutdown",
-        description: "⚠️  Éteint complètement le Raspberry Pi (arrête tous les services d'abord)",
-        options: [],
-      ),
-    ),
-    #(
       Vpn,
       SlashCommand(
         name: "vpn",
@@ -87,10 +78,10 @@ pub fn command_definitions() -> List(#(CommandName, SlashCommand)) {
       ),
     ),
     #(
-      MiniPrint,
+      MiniCraft,
       SlashCommand(
-        name: "miniprint",
-        description: "Affiche le statut et les ressources de l'imprimante MiniPrint",
+        name: "minicraft",
+        description: "Affiche le statut et les ressources de l'imprimante MiniCraft",
         options: [],
       ),
     ),

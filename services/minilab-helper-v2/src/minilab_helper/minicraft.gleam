@@ -9,7 +9,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 
-const miniprint_host = "mini.print"
+const minicraft_host = "mini.craft"
 
 const moonraker_port = 7125
 
@@ -36,8 +36,8 @@ pub type PrinterStorageInfo {
   PrinterStorageInfo(used_gb: Float, total_gb: Float, percent: Float)
 }
 
-pub type MiniPrintOverview {
-  MiniPrintOverview(
+pub type MiniCraftOverview {
+  MiniCraftOverview(
     reachable: Bool,
     cpu_temp_c: Option(Float),
     cpu_percent: Option(Float),
@@ -194,9 +194,9 @@ fn kb_to_mb(kb: Int) -> Int {
 
 // ── Overview ─────────────────────────────────────────────────────────────
 
-pub fn get_overview() -> MiniPrintOverview {
+pub fn get_overview() -> MiniCraftOverview {
   let moonraker =
-    "http://" <> miniprint_host <> ":" <> int.to_string(moonraker_port)
+    "http://" <> minicraft_host <> ":" <> int.to_string(moonraker_port)
 
   let server_info_subj = process.new_subject()
   process.spawn_unlinked(fn() {
@@ -233,7 +233,7 @@ pub fn get_overview() -> MiniPrintOverview {
       mainsail_subj,
       check_reachable(
         "http://"
-        <> miniprint_host
+        <> minicraft_host
         <> ":"
         <> int.to_string(mainsail_port)
         <> "/",
@@ -247,7 +247,7 @@ pub fn get_overview() -> MiniPrintOverview {
       crowsnest_subj,
       check_reachable(
         "http://"
-        <> miniprint_host
+        <> minicraft_host
         <> ":"
         <> int.to_string(crowsnest_port)
         <> "/",
@@ -268,7 +268,7 @@ pub fn get_overview() -> MiniPrintOverview {
 
   let moonraker_up = option.is_some(klippy_state_str)
 
-  MiniPrintOverview(
+  MiniCraftOverview(
     reachable: moonraker_up || mainsail_up,
     cpu_temp_c: option.map(proc_stats, fn(p) { p.cpu_temp }),
     cpu_percent: option.map(proc_stats, fn(p) { p.cpu_percent }),

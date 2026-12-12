@@ -1,0 +1,5 @@
+minilab.service=uptime-kuma
+minilab.label=Uptime Kuma
+minilab.emoji=📈
+minilab.category=interface
+socket-proxy.allow.get=(/containers/json|/containers/[\w.-]+/json)

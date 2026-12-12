@@ -2,7 +2,7 @@ import gleam/option.{None, Some}
 import minilab_helper/commands/embed_views.{
   format_uptime, klippy_state_emoji, temp_emoji_float,
 }
-import minilab_helper/miniprint.{KlippyError, Ready, Shutdown, Startup}
+import minilab_helper/minicraft.{KlippyError, Ready, Shutdown, Startup}
 
 pub fn format_uptime_under_a_minute_test() {
   assert format_uptime(0) == "0min"

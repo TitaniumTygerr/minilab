@@ -63,6 +63,9 @@ mkdir -p \
   "$MOUNT_POINT/vaultwarden/data" \
   "$MOUNT_POINT/jellyfin/config" \
   "$MOUNT_POINT/jellyfin/cache" \
+  "$MOUNT_POINT/uptime-kuma/data" \
+  "$MOUNT_POINT/dockge/data" \
+  "$MOUNT_POINT/dockge/stacks" \
   "$MOUNT_POINT/reboot" \
   "$MOUNT_POINT/backup-report" \
   "$MOUNT_POINT/backups"
