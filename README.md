@@ -45,8 +45,6 @@ flowchart TB
             pingvin["Pingvin Share"]
             cloudflared["cloudflared"]
             bot["minilab-helper<br/>Discord bot"]
-            kuma["Uptime Kuma"]
-            dockge["Dockge"]
             runner["GitHub Actions runner"]
         end
         subgraph proxynet["docker-proxy network · internal"]
@@ -57,8 +55,6 @@ flowchart TB
 
     peers -- "WireGuard · 51820/udp" --> router --> wg
     wg --> swag --> apps
-    swag --> kuma
-    swag -. "admins only" .-> dockge
     wg --> games
     wg -- "DNS" --> pihole
     wg -. "admins only" .-> mariadb
@@ -67,8 +63,6 @@ flowchart TB
     apps --> mariadb
     visitor --> cf -- "outbound tunnel" --> cloudflared --> pingvin
     bot -- "filtered Docker API" --> dsp --> host
-    kuma -- "read-only Docker API" --> dsp
-    dockge -- "raw Docker socket" --> host
     bot --> discord
     runner -- "polls for jobs" --> github
     runner -. "deploy requests<br/>no Docker access" .-> host
@@ -97,7 +91,7 @@ WireGuard peers come in two kinds. [services/wireguard/firewall.sh](services/wir
 | Game servers | ✅ | ✅ |
 | Pi-hole DNS and internet through the tunnel | ✅ | ✅ |
 | Gitea over SSH (port 2222) | ✅ | ✅ |
-| Pi-hole admin UI, Vaultwarden admin page, Dockge | ❌ | ✅ |
+| Pi-hole admin UI, Vaultwarden admin page | ❌ | ✅ |
 | Host SSH, MariaDB | ❌ | ✅ |
 | Home LAN (MiniCraft, …) | ❌ | ✅ |
 
@@ -117,7 +111,7 @@ Each compose file holds one category of services. Some categories are always on,
 |---|---|---|---|
 | Network | [compose/network.yml](compose/network.yml) | always | WireGuard, Pi-hole, SWAG, DuckDNS (dynamic DNS), cloudflared |
 | Utils | [compose/utils.yml](compose/utils.yml) | always | docker-socket-proxy, backup, monthly reboot |
-| Interface | [compose/interface.yml](compose/interface.yml) | always | minilab-helper (Discord bot), Uptime Kuma (uptime checks), Dockge (stack manager) |
+| Interface | [compose/interface.yml](compose/interface.yml) | always | minilab-helper (Discord bot) |
 | Web apps | [compose/web-apps.yml](compose/web-apps.yml) | always | Nextcloud (files), Vaultwarden (passwords), Pingvin Share (file sharing) |
 | Apps | [compose/apps.yml](compose/apps.yml) | on demand | Jellyfin (media), CRG roller derby scoreboard, Gitea |
 | Game servers | [compose/game-servers.yml](compose/game-servers.yml) | on demand | Valheim, Cobblemon (Minecraft modpack), Project Zomboid |
@@ -163,12 +157,6 @@ Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
 
 The bot has unit tests (`gleam test` in `services/minilab-helper-v2/`). The Docker build runs them, so a failing test means no new image.
 
-## Uptime Kuma and Dockge
-
-[Uptime Kuma](https://github.com/louislam/uptime-kuma) checks that each service answers and keeps its uptime history. Its data lives in MariaDB, so the nightly dump covers it. Its Docker monitors go through `docker-socket-proxy` (Docker host `http://docker-socket-proxy:2375` in its settings), which only lets it list containers and read their state. SWAG serves it with its bundled conf: every peer can reach it, the dashboard needs an account, and status pages can be shown to guests.
-
-[Dockge](https://github.com/louislam/dockge) manages Compose stacks from the browser. It only manages its own, in `/mnt/ssd/dockge/stacks`: the minilab stack stays in this repo, run by `minilab.service`. Dockge creates containers, so it gets the raw Docker socket, which makes it root on the Pi. That's why SWAG only lets admin peers reach it ([services/swag/dockge.subdomain.conf](services/swag/dockge.subdomain.conf)), on top of its own login.
-
 ## Automation
 
 - **Ordered startup.** [scripts/setup-boot.sh](scripts/setup-boot.sh) installs a `minilab.service` systemd unit. On boot it runs `docker compose up -d`, which respects `depends_on` and healthchecks. Without it, Docker would restart containers in random order, and a service inside WireGuard's namespace could start before WireGuard and stay broken.
@@ -205,9 +193,8 @@ Then, outside the repo:
 - Forward `51820/udp` on the router to the Pi.
 - Make WireGuard's `PostUp` and `PostDown` call `sh /minilab/firewall.sh up %i` and `sh /minilab/firewall.sh down %i`, in both `/mnt/ssd/wireguard/config/templates/server.conf` (used whenever the image regenerates the config, for example when `WG_PEERS` changes) and `/mnt/ssd/wireguard/config/wg_confs/wg0.conf` (used at each start). Then run `docker exec wireguard sh /minilab/firewall.sh up wg0`: restarting `wireguard` would cut off the containers that share its network. Until these rules are in place, `wireguard` stays unhealthy.
 - Create `/mnt/ssd/swag/config/nginx/admin-peers.conf` with one `allow <admin peer IP>;` line per admin peer.
-- Enable SWAG's bundled proxy confs for the apps that don't have one in [services/swag/](services/swag/): in `/mnt/ssd/swag/config/nginx/proxy-confs/`, copy `<app>.subdomain.conf.sample` to `<app>.subdomain.conf` for `nextcloud`, `jellyfin`, `gitea`, `pingvin-share` and `uptime-kuma`, then restart `swag`.
+- Enable SWAG's bundled proxy confs for the apps that don't have one in [services/swag/](services/swag/): in `/mnt/ssd/swag/config/nginx/proxy-confs/`, copy `<app>.subdomain.conf.sample` to `<app>.subdomain.conf` for `nextcloud`, `jellyfin`, `gitea` and `pingvin-share`, then restart `swag`.
 - Add Pi-hole local DNS records for your app domains.
-- Open Uptime Kuma and Dockge as soon as they're up and create their admin account: until then, the first visitor gets it.
 - Hand out peer configs: WireGuard generates them in `/mnt/ssd/wireguard/config/peer_<name>/`, QR code included.
 
 ### Adapting it
