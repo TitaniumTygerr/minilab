@@ -7,7 +7,7 @@ A raw, private-by-default homelab base for a Raspberry Pi 4 B. Everything runs i
 - **A base, not a turnkey product.** It's built around my own hardware and habits. Read it, take what's useful, adapt the rest. Some values are specific to my setup (see [Adapting it](#adapting-it)).
 - **Sized for a Raspberry Pi 4 B (8 GB).** The OS runs from the SD card, all data lives on a USB SSD mounted at `/mnt/ssd`. Images were chosen for arm64.
 - **Private by design.** One UDP port is open to the internet: WireGuard. Web apps, game servers, DNS and admin access all go through the tunnel. There is one deliberate exception, [described below](#the-one-exception-pingvin-share).
-- **Monitored from Discord and a dashboard.** [MinisButler](#minisbutler-the-butler) reports crashes, VPN connections and backups by DM, keeps 30 days of metrics, and lets me start or stop services from my phone or a browser.
+- **Monitored from Discord and a dashboard.** [MinisButler](https://github.com/TitaniumTygerr/minisbutler) reports crashes, VPN connections and backups by DM, keeps 30 days of metrics, and lets me start or stop services from my phone or a browser.
 - **One piece of a bigger whole.** MiniLab belongs to MiniHub, my personal set of small machines: a 3D-printer server (MiniCraft, running MainsailOS), soon a network gateway (MiniGate, see the [Roadmap](#roadmap)), and more over time. MiniLab is the one that hosts services, and MinisButler already watches MiniCraft too.
 
 The project is maintained. Questions are welcome in [GitHub issues](https://github.com/TitaniumTygerr/minilab/issues).
@@ -128,33 +128,7 @@ The compose files only describe how each service runs. Its environment and its D
 
 `label_file` needs Docker Compose 2.32 or later.
 
-## MinisButler, the butler
-
-[MinisButler](https://github.com/TitaniumTygerr/minisbutler) watches MiniLab and MiniCraft. It's a Node app built from its own repo and redeployed on every push (see [Automation](#automation)). It speaks French, and has two faces:
-
-- **A Discord bot.** `/overview`, `/status`, `/resources`, `/vpn` and `/minicraft` show the state of the machines. `/start`, `/stop` and `/restart` control the services labeled `minilab.controllable=true`.
-- **A web dashboard** on `minisbutler.<subdomain>.duckdns.org`, behind SWAG and the VPN, with a Discord sign-in: a live panel for each machine, a journal of events, and 30 days of metrics.
-
-![/overview in Discord: Pi temperature, CPU, RAM and disk usage, then services grouped by category with their health and resource usage](docs/images/bot-overview.png)
-
-It also sends DMs on its own:
-
-- when a service stops, changes health, or keeps restarting;
-- when a VPN peer connects or disconnects;
-- when a disk fills up;
-- with a summary after each nightly backup.
-
-![Bot DMs: a service started from Discord, Valheim exiting, the scoreboard back to running and healthy](docs/images/bot-alerts.png)
-
-![Nightly maintenance report: last reboot, backup time, and a check mark for each service that got a new archive; unchanged ones were skipped](docs/images/bot-backup-report.png)
-
-It follows every container that has a `minilab.service` label, and stores its metrics and events in MariaDB.
-
-It talks to Docker only through `docker-socket-proxy` ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)), on an internal network. The proxy denies everything by default. Each client gets its own allowlist of method and path regexes, set by `socket-proxy.allow.get` and `socket-proxy.allow.post` labels in its labels file. MinisButler may read a container's state and stats, start, stop and restart containers, and run commands only in `wireguard` (for `wg show` and the peer names). It can't create, delete or build anything. The proxy runs without root, on a read-only filesystem, with no capabilities, and needs `DOCKER_GID` in `.env`. Blocked calls show up in its logs with the reason.
-
-Host metrics come from read-only mounts of `/proc`, `/sys` and the disks.
-
-Its Docker build runs the type check, the linter and the tests, so a failing test means no new image.
+Containers reach Docker only through `docker-socket-proxy` ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)), on an internal network. The proxy denies everything by default. Each client gets its own allowlist of method and path regexes, set by `socket-proxy.allow.get` and `socket-proxy.allow.post` labels in its labels file. MinisButler, for instance, may read a container's state and stats, start, stop and restart containers, and run commands only in `wireguard` (for `wg show` and the peer names). It can't create, delete or build anything. The proxy runs without root, on a read-only filesystem, with no capabilities, and needs `DOCKER_GID` in `.env`. Blocked calls show up in its logs with the reason.
 
 ## Automation
 
