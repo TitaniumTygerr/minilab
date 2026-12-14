@@ -1,6 +1,0 @@
-minilab.service=minilab-helper-v2
-minilab.label=Minilab Helper
-minilab.emoji=🤖
-minilab.category=interface
-socket-proxy.allow.get=/containers/[\w.-]+/(json|stats)
-socket-proxy.allow.post=(/containers/[\w.-]+/(start|stop|restart)|/containers/wireguard/exec|/exec/[0-9a-f]+/start)

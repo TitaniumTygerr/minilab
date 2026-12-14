@@ -14,9 +14,9 @@ log() {
   echo "[backup] $*"
 }
 
-# Report read by minilab-helper-v2 for its summary DM: one `service:status`
+# Report read by MinisButler for its summary DM: one `service:status`
 # line per target, status in ok|skip|missing|fail. Built in a temp file and
-# moved atomically at the end so the bot never reads a partial report.
+# moved atomically at the end so MinisButler never reads a partial report.
 report() {
   echo "$1:$2" >>"$REPORT_TMP"
 }

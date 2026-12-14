@@ -1,0 +1,6 @@
+minilab.service=minisbutler
+minilab.label=MinisButler
+minilab.emoji=🎩
+minilab.category=interface
+socket-proxy.allow.get=(/containers/json|/containers/[\w.-]+/(json|stats)|/exec/[0-9a-f]+/json)
+socket-proxy.allow.post=(/containers/[\w.-]+/(start|stop|restart)|/containers/wireguard/exec|/exec/[0-9a-f]+/start)

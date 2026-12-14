@@ -1,16 +1,15 @@
 services:
-  minilab-helper-v2:
+  minisbutler:
     build:
-      context: ../services/minilab-helper-v2
-      dockerfile: Dockerfile
-    container_name: minilab-helper-v2
+      context: /mnt/ssd/deploy/sources/minisbutler
+    container_name: minisbutler
     env_file:
       - ./environments/common.env
-      - ./environments/interface/minilab-helper-v2.env
+      - ./environments/interface/minisbutler.env
     volumes:
-      - /sys/class/thermal/thermal_zone0/temp:/sys/class/thermal/thermal_zone0/temp:ro
-      - /proc/stat:/host/stat:ro
-      - /proc/meminfo:/host/meminfo:ro
+      - /proc/stat:/host/proc/stat:ro
+      - /proc/meminfo:/host/proc/meminfo:ro
+      - /sys/class/thermal/thermal_zone0/temp:/host/sys/class/thermal/thermal_zone0/temp:ro
       - /var/lib/minilab/sd-probe:/host/sd:ro
       - /mnt/ssd/backup-report:/host/backup-report:ro
       - /mnt/ssd/reboot:/host/reboot:ro
@@ -23,6 +22,6 @@ services:
     depends_on:
       docker-socket-proxy:
         condition: service_healthy
-      wireguard:
+      mariadb:
         condition: service_healthy
-    label_file: ./definition-labels/interface/minilab-helper-v2.labels
+    label_file: ./definition-labels/interface/minisbutler.labels
