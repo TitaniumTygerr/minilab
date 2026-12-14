@@ -2,6 +2,7 @@
 # Tunnel iptables rules, called by wireguard's PostUp/PostDown:
 # `sh /minilab/firewall.sh up|down %i`.
 # Admins: full access. Guests: SWAG, games, Pi-hole DNS and internet.
+# MinisButler: MiniCraft's web ports, relayed through the tunnel.
 set -eu
 
 WG="${2:-wg0}"
@@ -13,6 +14,9 @@ PIHOLE=172.20.0.3
 HOST=172.20.0.1
 MARIADB=172.20.0.40
 GITEA=172.20.0.43
+MINISBUTLER=172.20.0.20
+MINICRAFT=10.13.13.20
+MINICRAFT_TCP="80,7125,8080"
 
 del() {
   while iptables "$@" 2>/dev/null; do :; done
@@ -25,6 +29,8 @@ down() {
   del -D FORWARD -o "$WG" -j ACCEPT
   del -t nat -D PREROUTING -i "$WG" -d "$WG_IP" -j MINILAB_DNAT
   del -t nat -D POSTROUTING -o eth+ -j MASQUERADE
+  del -t nat -D PREROUTING -s "$MINISBUTLER" -p tcp -m multiport --dports "$MINICRAFT_TCP" -j DNAT --to-destination "$MINICRAFT"
+  del -t nat -D POSTROUTING -o "$WG" -s "$MINISBUTLER" -j SNAT --to-source "$WG_IP"
   for chain in MINILAB_IN MINILAB_FWD; do
     iptables -F "$chain" 2>/dev/null || true
     iptables -X "$chain" 2>/dev/null || true
@@ -38,6 +44,9 @@ up() {
 
   iptables -A FORWARD -o "$WG" -j ACCEPT
   iptables -t nat -A POSTROUTING -o eth+ -j MASQUERADE
+
+  iptables -t nat -A PREROUTING -s "$MINISBUTLER" -p tcp -m multiport --dports "$MINICRAFT_TCP" -j DNAT --to-destination "$MINICRAFT"
+  iptables -t nat -A POSTROUTING -o "$WG" -s "$MINISBUTLER" -j SNAT --to-source "$WG_IP"
 
   iptables -t nat -N MINILAB_DNAT
   iptables -t nat -A PREROUTING -i "$WG" -d "$WG_IP" -j MINILAB_DNAT

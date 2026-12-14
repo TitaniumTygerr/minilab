@@ -14,11 +14,13 @@ services:
       - /mnt/ssd/backup-report:/host/backup-report:ro
       - /mnt/ssd/reboot:/host/reboot:ro
     restart: unless-stopped
-    dns:
-      - 172.20.0.3
+    # MiniCraft only answers through the tunnel: firewall.sh relays it from wireguard.
+    extra_hosts:
+      - "mini.craft:172.20.0.10"
     networks:
-      - minilab
-      - docker-proxy
+      minilab:
+        ipv4_address: 172.20.0.20
+      docker-proxy:
     depends_on:
       docker-socket-proxy:
         condition: service_healthy

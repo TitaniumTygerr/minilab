@@ -99,6 +99,8 @@ WireGuard peers come in two kinds. [services/wireguard/firewall.sh](services/wir
 
 Guests still need an account in each app: sign-ups are disabled in Nextcloud, Vaultwarden and Gitea.
 
+MiniCraft only answers through the tunnel, so MinisButler reaches it through `wireguard`: its `mini.craft` points there, and `firewall.sh` relays Moonraker, Mainsail and Crowsnest to MiniCraft for MinisButler's IP only.
+
 ### The one exception: Pingvin Share
 
 Pingvin Share is a file-sharing app, and its point is to send files to people who don't have the VPN. So it's published through a Cloudflare quick tunnel: `cloudflared` opens an outbound connection to Cloudflare, which serves Pingvin on a random `trycloudflare.com` URL. No port is opened, and the URL changes every time the tunnel restarts. [services/pingvin/entrypoint.sh](services/pingvin/entrypoint.sh) picks up the new URL at startup so share links stay correct.
@@ -180,7 +182,7 @@ Values that are specific to my setup and worth checking:
 - `/dev/sda` in `setup-ssd.sh`, the 40 GB media cap in `setup-media.sh`, uid/gid `1000`.
 - `MINILAB_USER` in `setup-rpi.sh` (default `minilab`): any user works, the script adds it to the `docker` group.
 - arm64-specific images for Valheim and Project Zomboid, and Cobblemon's memory limits.
-- MinisButler shows a new service as soon as its container has a `minilab.service` label. Its disks and MiniCraft's address are set in [minisbutler.env](compose/environments/interface/minisbutler.env), and its dashboard lives on `minisbutler.<subdomain>` (also in [its SWAG conf](services/swag/minisbutler.subdomain.conf)).
+- MinisButler shows a new service as soon as its container has a `minilab.service` label. Its disks and MiniCraft's address are set in [minisbutler.env](compose/environments/interface/minisbutler.env) (MiniCraft's tunnel IP also in `firewall.sh`), and its dashboard lives on `minisbutler.<subdomain>` (also in [its SWAG conf](services/swag/minisbutler.subdomain.conf)).
 - A new web app needs a SWAG proxy conf. If SWAG ships one that works as-is, enable it on the SSD. If it needs changes or doesn't exist, write it in [services/swag/](services/swag/) and mount it in the compose file. Either way, add its name to Pi-hole.
 
 The rule I follow: logic lives in the repo, personal values live in `.env` or on the SSD.
