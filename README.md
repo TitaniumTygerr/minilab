@@ -93,13 +93,13 @@ WireGuard peers come in two kinds. [services/wireguard/firewall.sh](services/wir
 | Game servers | ✅ | ✅ |
 | Pi-hole DNS and internet through the tunnel | ✅ | ✅ |
 | Gitea over SSH (port 2222) | ✅ | ✅ |
-| Pi-hole admin UI, Vaultwarden admin page | ❌ | ✅ |
+| Pi-hole admin UI, Vaultwarden admin page, MiniCraft's Mainsail | ❌ | ✅ |
 | Host SSH, MariaDB | ❌ | ✅ |
 | Home LAN (MiniCraft, …) | ❌ | ✅ |
 
 Guests still need an account in each app: sign-ups are disabled in Nextcloud, Vaultwarden and Gitea.
 
-MiniCraft only answers through the tunnel, so MinisButler reaches it through `wireguard`: its `mini.craft` points there, and `firewall.sh` relays Moonraker, Mainsail and Crowsnest to MiniCraft for MinisButler's IP only.
+MiniCraft only answers through the tunnel, so MinisButler reaches it through `wireguard`: its `mini.craft` points there, and `firewall.sh` relays Moonraker and Mainsail (which also serves the webcam) to MiniCraft for MinisButler's IP only.
 
 ### The one exception: Pingvin Share
 

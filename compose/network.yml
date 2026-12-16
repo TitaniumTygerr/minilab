@@ -88,6 +88,7 @@ services:
       - ./environments/network/swag.env
     volumes:
       - /mnt/ssd/swag/config:/config
+      - ../services/swag/minicraft.subdomain.conf:/config/nginx/proxy-confs/minicraft.subdomain.conf:ro
       - ../services/swag/minisbutler.subdomain.conf:/config/nginx/proxy-confs/minisbutler.subdomain.conf:ro
       - ../services/swag/pihole.subdomain.conf:/config/nginx/proxy-confs/pihole.subdomain.conf:ro
       - ../services/swag/scoreboard.subdomain.conf:/config/nginx/proxy-confs/scoreboard.subdomain.conf:ro
