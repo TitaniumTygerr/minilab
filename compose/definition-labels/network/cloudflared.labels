@@ -1,4 +1,0 @@
-minilab.service=cloudflared
-minilab.label=Cloudflared
-minilab.emoji=☁️
-minilab.category=network

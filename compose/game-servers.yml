@@ -1,6 +1,6 @@
 services:
   valheim:
-    image: tsxcloud/valheim-arm:arm64
+    image: ghcr.io/community-valheim-tools/valheim-server:latest
     container_name: valheim
     profiles: [game-servers]
     cap_add:
@@ -9,21 +9,20 @@ services:
       - ./environments/common.env
       - ./environments/game-servers/valheim.env
     volumes:
-      - /mnt/ssd/valheim:/root/.config/unity3d/IronGate/Valheim
-      - /mnt/ssd/valheim/backups:/data/backups
-      - /mnt/ssd/valheim/server:/root/valheim-server
-      - ../services/valheim/entrypoint.sh:/root/entrypoint.sh:ro
+      - /mnt/ssd/valheim:/config
+      - /mnt/ssd/valheim/server:/opt/valheim
+    ports:
+      - "2456-2458:2456-2458/udp"
     restart: unless-stopped
+    stop_grace_period: 2m
     healthcheck:
-      test: ["CMD", "bash", "-c", "grep -q ':0999 ' /proc/net/udp"]
+      test: ["CMD-SHELL", "grep -q ':0999 ' /proc/net/udp"]
       interval: 60s
       timeout: 5s
       retries: 3
       start_period: 240s
-    network_mode: "service:wireguard"
-    depends_on:
-      wireguard:
-        condition: service_healthy
+    networks:
+      - minilab
     label_file: ./definition-labels/game-servers/valheim.labels
 
   cobblemon:
@@ -37,6 +36,8 @@ services:
       - ./environments/game-servers/cobblemon.env
     volumes:
       - /mnt/ssd/cobblemon:/data
+    ports:
+      - "25565:25565"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/25565"]
@@ -44,14 +45,12 @@ services:
       timeout: 5s
       retries: 3
       start_period: 240s
-    network_mode: "service:wireguard"
-    depends_on:
-      wireguard:
-        condition: service_healthy
+    networks:
+      - minilab
     label_file: ./definition-labels/game-servers/cobblemon.labels
 
   project-zomboid:
-    image: ghcr.io/joyfui/project-zomboid-server-docker-arm64:latest
+    image: ghcr.io/gameserver-images/project-zomboid:latest
     container_name: project-zomboid
     profiles: [game-servers]
     env_file:
@@ -59,16 +58,58 @@ services:
       - ./environments/game-servers/project-zomboid.env
     volumes:
       - /mnt/ssd/zomboid/data:/home/steam/Zomboid
-      - /mnt/ssd/zomboid/workshop:/home/steam/pzserver/steamapps/workshop
+      - /mnt/ssd/zomboid/server:/home/steam/pz-dedicated
+    ports:
+      - "16261-16262:16261-16262/udp"
     restart: unless-stopped
+    stop_grace_period: 2m
+    networks:
+      - minilab
+    label_file: ./definition-labels/game-servers/project-zomboid.labels
+
+  core-keeper:
+    image: escaping/core-keeper-dedicated:latest
+    container_name: core-keeper
+    profiles: [game-servers]
+    env_file:
+      - ./environments/common.env
+      - ./environments/game-servers/core-keeper.env
+    volumes:
+      - /mnt/ssd/core-keeper/data:/home/steam/core-keeper-data
+      - /mnt/ssd/core-keeper/server:/home/steam/core-keeper-dedicated
+    ports:
+      - "27015:27015/udp"
+    restart: unless-stopped
+    stop_grace_period: 2m
     healthcheck:
-      test: ["CMD-SHELL", "screen -list | grep -q zomboid"]
+      test: ["CMD-SHELL", "grep -qs ':6987 ' /proc/net/udp /proc/net/udp6"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+    networks:
+      - minilab
+    label_file: ./definition-labels/game-servers/core-keeper.labels
+
+  enshrouded:
+    image: mornedhels/enshrouded-server:latest
+    container_name: enshrouded
+    profiles: [game-servers]
+    env_file:
+      - ./environments/common.env
+      - ./environments/game-servers/enshrouded.env
+    volumes:
+      - /mnt/ssd/enshrouded:/opt/enshrouded
+    ports:
+      - "15637:15637/udp"
+    restart: unless-stopped
+    stop_grace_period: 90s
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qs ':3D15 ' /proc/net/udp /proc/net/udp6"]
       interval: 60s
       timeout: 5s
       retries: 3
       start_period: 600s
-    network_mode: "service:wireguard"
-    depends_on:
-      wireguard:
-        condition: service_healthy
-    label_file: ./definition-labels/game-servers/project-zomboid.labels
+    networks:
+      - minilab
+    label_file: ./definition-labels/game-servers/enshrouded.labels

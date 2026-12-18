@@ -1,15 +1,24 @@
 #!/bin/bash
-# Formats and mounts the USB NVMe SSD, then creates the data directories.
-# Run once as root on the Pi.
+# Formats and mounts the data SSD, then creates the data directories.
+# Run once as root: sudo ./scripts/setup-ssd.sh /dev/<data disk>
 set -e
 
-DEVICE="/dev/sda"        # check with `lsblk` that this is your SSD
-PARTITION="${DEVICE}1"
+[ $# -eq 1 ] || { echo "Usage: $0 /dev/<data disk> (see lsblk)"; exit 1; }
+DEVICE=$(readlink -f "$1")
 MOUNT_POINT="/mnt/ssd"
-FSTAB_ENTRY_COMMENT="# minilab NVMe SSD"
+FSTAB_ENTRY_COMMENT="# minilab data SSD"
+
+case "$DEVICE" in
+  /dev/nvme*) PARTITION="${DEVICE}p1" ;;
+  *) PARTITION="${DEVICE}1" ;;
+esac
 
 echo "=== 1. Detecting the disk ==="
 lsblk "$DEVICE" || { echo "ERROR: $DEVICE not found. Check with lsblk."; exit 1; }
+if lsblk -nro MOUNTPOINT "$DEVICE" | grep -q .; then
+  echo "ERROR: $DEVICE is in use (the system disk?)."
+  exit 1
+fi
 
 echo ""
 echo "=== 2. Partitioning (GPT, single ext4 partition) ==="
@@ -19,11 +28,14 @@ read -rp "Continue? (yes/no): " confirm
 
 parted "$DEVICE" --script mklabel gpt
 parted "$DEVICE" --script mkpart primary ext4 0% 100%
-mkfs.ext4 -L minilab-ssd "$PARTITION"
+udevadm settle
+mkfs.ext4 -m 1 -L minilab-ssd "$PARTITION"
 
 echo ""
 echo "=== 3. Permanent mount ==="
 mkdir -p "$MOUNT_POINT"
+# Immutable while unmounted: if the SSD is missing, nothing can fill the system disk in its place
+chattr +i "$MOUNT_POINT"
 
 UUID=$(blkid -s UUID -o value "$PARTITION")
 echo "Detected UUID: $UUID"
@@ -31,12 +43,13 @@ echo "Detected UUID: $UUID"
 if ! grep -q "$UUID" /etc/fstab; then
   echo "" >> /etc/fstab
   echo "$FSTAB_ENTRY_COMMENT" >> /etc/fstab
-  echo "UUID=$UUID  $MOUNT_POINT  ext4  defaults,noatime  0  2" >> /etc/fstab
+  echo "UUID=$UUID  $MOUNT_POINT  ext4  defaults,noatime,nofail,x-systemd.device-timeout=30s  0  2" >> /etc/fstab
   echo "fstab entry added."
 else
   echo "Already in fstab, skipping."
 fi
 
+systemctl daemon-reload
 mount -a
 
 echo ""
@@ -45,19 +58,17 @@ mkdir -p \
   "$MOUNT_POINT/valheim" \
   "$MOUNT_POINT/valheim/backups" \
   "$MOUNT_POINT/valheim/server" \
-  "$MOUNT_POINT/pihole/etc" \
-  "$MOUNT_POINT/pihole/dnsmasq" \
-  "$MOUNT_POINT/duckdns/config" \
-  "$MOUNT_POINT/wireguard/config" \
   "$MOUNT_POINT/cobblemon" \
   "$MOUNT_POINT/zomboid/data" \
-  "$MOUNT_POINT/zomboid/workshop" \
+  "$MOUNT_POINT/zomboid/server" \
+  "$MOUNT_POINT/core-keeper/data" \
+  "$MOUNT_POINT/core-keeper/server" \
+  "$MOUNT_POINT/enshrouded" \
   "$MOUNT_POINT/mariadb/config" \
   "$MOUNT_POINT/gitea/data" \
   "$MOUNT_POINT/pingvin/data" \
   "$MOUNT_POINT/pingvin/images" \
   "$MOUNT_POINT/github-runner/work" \
-  "$MOUNT_POINT/swag/config" \
   "$MOUNT_POINT/nextcloud/config" \
   "$MOUNT_POINT/nextcloud/data" \
   "$MOUNT_POINT/vaultwarden/data" \

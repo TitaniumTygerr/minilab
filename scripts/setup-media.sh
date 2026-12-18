@@ -1,7 +1,7 @@
 #!/bin/bash
 # Media volume (Nextcloud's "Médias", Jellyfin's library) capped at MEDIA_SIZE:
 # an ext4 image on the SSD, loop-mounted.
-# Run as root on the Pi once the SSD is mounted (idempotent).
+# Run as root once the SSD is mounted (idempotent).
 set -euo pipefail
 
 MEDIA_SIZE="40G"

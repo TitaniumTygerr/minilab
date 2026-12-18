@@ -1,0 +1,5 @@
+minilab.service=core-keeper
+minilab.label=Core Keeper
+minilab.emoji=⛏️
+minilab.category=game-servers
+minilab.controllable=true

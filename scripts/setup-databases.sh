@@ -1,6 +1,6 @@
 #!/bin/bash
 # Creates the services' MariaDB databases and users.
-# Run on the Pi with the mariadb container up (idempotent).
+# Run with the mariadb container up (idempotent).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

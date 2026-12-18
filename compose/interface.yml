@@ -10,13 +10,15 @@ services:
       - /proc/stat:/host/proc/stat:ro
       - /proc/meminfo:/host/proc/meminfo:ro
       - /sys/class/thermal/thermal_zone0/temp:/host/sys/class/thermal/thermal_zone0/temp:ro
-      - /var/lib/minilab/sd-probe:/host/sd:ro
+      - /var/lib/minilab/system-probe:/host/system:ro
       - /mnt/ssd/backup-report:/host/backup-report:ro
       - /mnt/ssd/reboot:/host/reboot:ro
+    ports:
+      - "9000:9000"
     restart: unless-stopped
-    # MiniCraft only answers through the tunnel: firewall.sh relays it from wireguard.
+    # MiniCraft only answers through the tunnel: MiniGate's firewall.sh relays it.
     extra_hosts:
-      - "mini.craft:172.20.0.10"
+      - "mini.craft:${MINIGATE_IP:?set MINIGATE_IP in .env}"
     networks:
       minilab:
         ipv4_address: 172.20.0.20

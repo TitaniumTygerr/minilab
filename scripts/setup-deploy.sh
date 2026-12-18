@@ -4,7 +4,7 @@
 # Clones the repo in /mnt/ssd/deploy/sources/<service>, which the compose
 # service uses as its build context, then watches
 # /mnt/ssd/deploy/requests/<service> and runs scripts/deploy.sh on each request.
-# Run as root on the Pi, before adding the service to compose (idempotent).
+# Run as root, before adding the service to compose (idempotent).
 #
 # A private repo needs a read-only deploy key for root and its SSH URL.
 set -e

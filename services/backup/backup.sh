@@ -72,21 +72,16 @@ log "── $(date) ──"
 # ── File-based services ──────────────────────────────────────────────────────
 backup_files valheim /mnt/ssd/valheim/worlds_local
 backup_files cobblemon /mnt/ssd/cobblemon
-backup_files zomboid /mnt/ssd/zomboid
+backup_files zomboid /mnt/ssd/zomboid/data
+backup_files core-keeper /mnt/ssd/core-keeper/data
+backup_files enshrouded /mnt/ssd/enshrouded/savegame
 backup_files gitea /mnt/ssd/gitea/data
 backup_files pingvin-data /mnt/ssd/pingvin/data
 backup_files pingvin-images /mnt/ssd/pingvin/images
-backup_files wireguard /mnt/ssd/wireguard/config
-backup_files duckdns /mnt/ssd/duckdns/config
-backup_files swag /mnt/ssd/swag/config
 backup_files nextcloud-config /mnt/ssd/nextcloud/config
 backup_files nextcloud-data /mnt/ssd/nextcloud/data 1
 backup_files vaultwarden /mnt/ssd/vaultwarden/data
 backup_files jellyfin /mnt/ssd/jellyfin/config
-
-# ── Pi-hole ──────────────────────────────────────────────────────────────────
-log "pihole…"
-backup_files pihole /mnt/ssd/pihole/etc
 
 # ── MariaDB: SQL dump, never a hot copy of live data files ───────────────────
 log "mariadb…"

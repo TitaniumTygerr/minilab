@@ -6,6 +6,8 @@ services:
     container_name: rollerderbyscoreboard
     profiles: [apps]
     env_file: ./environments/common.env
+    ports:
+      - "8000:8000"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8000"]
@@ -22,11 +24,17 @@ services:
     container_name: jellyfin
     profiles: [apps]
     user: 1000:1000
+    group_add:
+      - "${RENDER_GID:?set RENDER_GID in .env (getent group render | cut -d: -f3)}"
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
     env_file: ./environments/common.env
     volumes:
       - /mnt/ssd/jellyfin/config:/config
       - /mnt/ssd/jellyfin/cache:/cache
       - /mnt/ssd/media:/media:ro
+    ports:
+      - "8096:8096"
     restart: unless-stopped
     networks:
       - minilab
@@ -41,8 +49,10 @@ services:
       - ./environments/apps/gitea.env
     volumes:
       - /mnt/ssd/gitea/data:/data
-      - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "3030:3000"
+      - "2222:22"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000"]

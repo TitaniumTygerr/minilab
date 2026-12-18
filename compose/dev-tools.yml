@@ -23,6 +23,8 @@ services:
       - ./environments/dev-tools/mariadb.env
     volumes:
       - /mnt/ssd/mariadb/config:/config
+    ports:
+      - "3306:3306"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "3306"]
