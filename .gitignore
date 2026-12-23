@@ -1,21 +1,2 @@
 # Secrets
 .env
-peer-configs/
-
-# Node
-node_modules/
-bot/node_modules/
-bot/dist/
-
-# Hex
-build/
-erl_crash.dump
-*.beam
-
-# Build
-*.zip
-.claude/
-
-# Local backups
-*.sql.gz
-*.tar.gz
