@@ -1,7 +1,6 @@
 #!/bin/sh
-# Waits for the cloudflared tunnel URL, served by MiniGate, writes it as
-# Pingvin's App URL in $CONFIG_FILE, then runs the original entrypoint. Starts
-# anyway after TIMEOUT s.
+# Waits for the cloudflared tunnel URL, writes it as Pingvin's App URL in
+# $CONFIG_FILE, then runs the original entrypoint. Starts anyway after TIMEOUT s.
 # Pingvin only reads its App URL at startup, and the URL changes whenever
 # cloudflared restarts on MiniGate. So this script stays PID 1 and exits as soon
 # as the URL changes: Docker starts the container again with the new one.

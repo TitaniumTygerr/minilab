@@ -67,7 +67,6 @@ ufw --force reset
 ufw default deny incoming
 ufw default allow outgoing
 
-# SSH from the LAN only. VPN peers arrive through MiniGate, from its LAN IP.
 ufw allow from 192.168.0.0/16 to any port 22 proto tcp
 
 # Docker publishes the services' ports ahead of UFW: they answer on the LAN

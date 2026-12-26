@@ -58,7 +58,6 @@ services:
     ports:
       - "3000:3000"
       - "3001:3001"
-    # cloudflared runs on MiniGate: entrypoint.sh reads the tunnel URL there.
     extra_hosts:
       - "mini.gate:${MINIGATE_IP:?set MINIGATE_IP in .env}"
     restart: unless-stopped

@@ -1,7 +1,6 @@
 #!/bin/bash
 # Formats and mounts the data SSD, then creates the data directories.
-# Takes a whole data disk, or the data partition left on the system disk.
-# Run once as root: sudo ./scripts/setup-ssd.sh /dev/<data disk or partition>
+# Run once as root.
 set -e
 
 [ $# -eq 1 ] || { echo "Usage: $0 /dev/<data disk or partition> (see lsblk)"; exit 1; }

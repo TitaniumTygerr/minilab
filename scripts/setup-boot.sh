@@ -7,8 +7,7 @@
 # database it needs. ExecStop runs `compose stop`, so dockerd leaves the
 # containers alone at boot and ExecStart brings up the default services in order.
 # After a power cut ExecStop never ran: dockerd restarts everything in no
-# order, and the `up -d` that follows restarts what failed. Docker itself waits
-# for /mnt/ssd, so that it never restarts them on an empty mount point.
+# order, and the `up -d` that follows restarts what failed.
 set -e
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
