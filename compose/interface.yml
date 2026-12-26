@@ -9,7 +9,7 @@ services:
     volumes:
       - /proc/stat:/host/proc/stat:ro
       - /proc/meminfo:/host/proc/meminfo:ro
-      - /sys/class/thermal/thermal_zone0/temp:/host/sys/class/thermal/thermal_zone0/temp:ro
+      - /sys/class/thermal/thermal_zone1/temp:/host/sys/class/thermal/thermal_zone0/temp:ro
       - /var/lib/minilab/system-probe:/host/system:ro
       - /mnt/ssd/backup-report:/host/backup-report:ro
       - /mnt/ssd/reboot:/host/reboot:ro
