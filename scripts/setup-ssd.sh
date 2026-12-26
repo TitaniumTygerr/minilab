@@ -1,17 +1,22 @@
 #!/bin/bash
 # Formats and mounts the data SSD, then creates the data directories.
-# Run once as root: sudo ./scripts/setup-ssd.sh /dev/<data disk>
+# Takes a whole data disk, or the data partition left on the system disk.
+# Run once as root: sudo ./scripts/setup-ssd.sh /dev/<data disk or partition>
 set -e
 
-[ $# -eq 1 ] || { echo "Usage: $0 /dev/<data disk> (see lsblk)"; exit 1; }
+[ $# -eq 1 ] || { echo "Usage: $0 /dev/<data disk or partition> (see lsblk)"; exit 1; }
 DEVICE=$(readlink -f "$1")
 MOUNT_POINT="/mnt/ssd"
 FSTAB_ENTRY_COMMENT="# minilab data SSD"
 
-case "$DEVICE" in
-  /dev/nvme*) PARTITION="${DEVICE}p1" ;;
-  *) PARTITION="${DEVICE}1" ;;
-esac
+if [ "$(lsblk -dnro TYPE "$DEVICE" 2>/dev/null)" = "part" ]; then
+  PARTITION="$DEVICE"
+else
+  case "$DEVICE" in
+    /dev/nvme*) PARTITION="${DEVICE}p1" ;;
+    *) PARTITION="${DEVICE}1" ;;
+  esac
+fi
 
 echo "=== 1. Detecting the disk ==="
 lsblk "$DEVICE" || { echo "ERROR: $DEVICE not found. Check with lsblk."; exit 1; }
@@ -21,14 +26,16 @@ if lsblk -nro MOUNTPOINT "$DEVICE" | grep -q .; then
 fi
 
 echo ""
-echo "=== 2. Partitioning (GPT, single ext4 partition) ==="
+echo "=== 2. Formatting (ext4) ==="
 echo "⚠️  WARNING: this ERASES all data on $DEVICE"
 read -rp "Continue? (yes/no): " confirm
 [[ "$confirm" == "yes" ]] || { echo "Cancelled."; exit 0; }
 
-parted "$DEVICE" --script mklabel gpt
-parted "$DEVICE" --script mkpart primary ext4 0% 100%
-udevadm settle
+if [ "$PARTITION" != "$DEVICE" ]; then
+  parted "$DEVICE" --script mklabel gpt
+  parted "$DEVICE" --script mkpart primary ext4 0% 100%
+  udevadm settle
+fi
 mkfs.ext4 -m 1 -L minilab-ssd "$PARTITION"
 
 echo ""

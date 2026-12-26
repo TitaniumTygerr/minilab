@@ -121,7 +121,7 @@ Containers reach Docker only through `docker-socket-proxy` ([wollomatic/socket-p
 
 ### Requirements
 
-- An x86-64 PC with two disks: one for the OS, an SSD for data. Mine is a ThinkCentre M720q Tiny (i5-8500T, 16 GB), with an NVMe slot and a 2.5-inch bay. 16 GB is enough for the always-on services plus a couple of game servers, not all of them at once: Cobblemon alone is allowed up to 5 GB, and Enshrouded runs its Windows server through Proton.
+- An x86-64 PC, with the data on its own filesystem: a second disk, or a partition left unformatted when installing the OS. Mine is a ThinkCentre M720q Tiny (i5-8500T, 16 GB) with a single 512 GB SATA SSD: 100 GB for Debian, 8 GB of swap, and the rest for data. 16 GB is enough for the always-on services plus a couple of game servers, not all of them at once: Cobblemon alone is allowed up to 5 GB, and Enshrouded runs its Windows server through Proton.
 - An Intel CPU with an integrated GPU for Jellyfin's hardware transcoding. Without one, remove `devices` and `group_add` from Jellyfin in [compose/apps.yml](compose/apps.yml).
 - Debian or Ubuntu Server, 64-bit. `setup-host.sh` uses apt, UFW and systemd.
 - [MiniGate](https://github.com/TitaniumTygerr/minigate), or another gateway that does its job: VPN, DNS and reverse proxy.
@@ -134,7 +134,7 @@ First, in the BIOS (F1 at boot on a ThinkCentre), set *Power → After Power Los
 Then run these on the machine, from the repo:
 
 1. `sudo ./scripts/setup-host.sh`: system updates, Docker with log rotation, UFW, fail2ban, unattended upgrades, SMART tools.
-2. `lsblk`, then `sudo ./scripts/setup-ssd.sh /dev/<data disk>`: formats the SSD, mounts it on `/mnt/ssd` and creates the folders. **It wipes the disk**, and refuses one that's in use, like the system disk.
+2. `lsblk`, then `sudo ./scripts/setup-ssd.sh /dev/<data disk or partition>`: formats it, mounts it on `/mnt/ssd` and creates the folders. **It wipes what you give it**, and refuses anything in use, like the system disk.
 3. `sudo ./scripts/setup-media.sh`: creates a size-capped volume for media, shared by Nextcloud and Jellyfin.
 4. `cp .env.example .env` and fill it in.
 5. `docker compose up -d mariadb`, then `./scripts/setup-databases.sh` to create the app databases.
