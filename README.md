@@ -115,7 +115,7 @@ Containers reach Docker only through `docker-socket-proxy` ([wollomatic/socket-p
 - **`:latest` on purpose.** Images track `:latest`, or the closest tag that moves with new releases. I'd rather roll back now and then after a bad release, or be pushed to adapt the project, than put off migrations forever.
 - **Deploys on push.** A service built from its own repo (MinisButler) is redeployed on every push to its `main`. The GitHub Actions runner has no access to Docker: its workflow only writes the commit hash in `/mnt/ssd/deploy/requests/<service>`. On the host, a systemd unit installed by [scripts/setup-deploy.sh](scripts/setup-deploy.sh) sees it, and [scripts/deploy.sh](scripts/deploy.sh) fetches that commit in the host's own clone of the repo, rebuilds the image and recreates that one service. The workflow then reads the result and the build log in `/mnt/ssd/deploy/results`, mounted read-only. The deploy script runs as root, so it accepts nothing from the runner but a hash, and only for a commit on `main`.
 - **Nightly backups at 4:00.** The [backup](services/backup/backup.sh) container archives each service's data and dumps MariaDB. It skips archives identical to the previous one and keeps the last 5 per service (1 for Nextcloud data). Backups go to `/mnt/ssd/backups`.
-- **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, then reboots the machine through the host's D-Bus. The boot then applies updates.
+- **Monthly reboot.** On the 1st at 4:00, the [reboot](services/reboot/reboot.sh) container waits for that night's backup, gives MinisButler 10 min to announce it, then reboots the machine through the host's D-Bus. The boot then applies updates.
 
 ## Getting started
 
