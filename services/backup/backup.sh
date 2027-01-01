@@ -74,7 +74,7 @@ backup_files valheim /mnt/ssd/valheim/worlds_local
 backup_files cobblemon /mnt/ssd/cobblemon
 backup_files zomboid /mnt/ssd/zomboid/data
 backup_files core-keeper /mnt/ssd/core-keeper/data
-backup_files enshrouded /mnt/ssd/enshrouded/savegame
+backup_files enshrouded /mnt/ssd/enshrouded/server/savegame
 backup_files gitea /mnt/ssd/gitea/data
 backup_files pingvin-data /mnt/ssd/pingvin/data
 backup_files pingvin-images /mnt/ssd/pingvin/images
